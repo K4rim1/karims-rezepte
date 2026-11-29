@@ -1,0 +1,18 @@
+name: probe-social
+on:
+  push:
+    branches: [probe-social]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe
+        run: python3 probe.py > ergebnis.txt 2>&1 || true
+      - name: Ergebnis speichern
+        run: |
+          cat ergebnis.txt
+          git config user.name probe; git config user.email probe@users.noreply.github.com
+          git add ergebnis.txt; git commit -m "Ergebnis" && git push
