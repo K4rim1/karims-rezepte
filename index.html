@@ -491,7 +491,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
 <div id="app"></div>
 <div id="dock" hidden></div>
 <div id="busy" hidden role="alertdialog" aria-live="assertive"></div>
-<input type="file" id="aiFiles" accept="image/*" multiple hidden>
+<input type="file" id="aiFiles" accept="image/*,video/*" multiple hidden>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="backupFile" accept="application/json,.json" hidden>
 <input type="file" id="photoFile" accept="image/*" hidden>
@@ -2775,19 +2775,12 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
         '<li>Aktion <b>Mitteilung anzeigen</b>' + kw('Mitteilung') + ' – „Rezept kopiert“.</li>' +
         '<li>Kommt beim ersten Mal die Meldung, dass Skripts nicht erlaubt sind: iPhone-Einstellungen → <b>Apps</b> → <b>Kurzbefehle</b> → <b>Erweitert</b> → Skripts ausführen erlauben. Fragt der Kurzbefehl, ob er auf die Webseite zugreifen darf: <b>Immer erlauben</b>.</li>' +
       '</ol><p><b>Benutzen:</b> Seite in <b>Safari</b> öffnen (bei Osta: Rezept teilen → Link kopieren → in Safari einfügen) → warten, bis das Rezept zu sehen ist → <b>Teilen</b> → <b>Rezept aus Webseite</b> → in der App <b>Geteiltes Rezept einfügen</b>.</p></details>' +
-      '<details><summary>Nur TikTok: „Rezept speichern“ über Teilen</summary>' +
-        '<p style="margin-top:10px">Holt bei TikTok die Beschreibung über den Link. TikTok schickt sie nicht mehr bei jedem Video mit – dann hilft die Aktionstaste.</p><ol class="guide">' +
-        '<li>Neuer Kurzbefehl, Name <b>Rezept speichern</b>. Unten auf <b>ⓘ</b> → <b>Im Share-Sheet anzeigen</b>.</li>' +
-        '<li><b>URLs aus Eingabe abrufen</b>' + kw('URLs aus') + ' – mit <b>Kurzbefehleingabe</b>.</li>' +
-        '<li><b>Objekt aus Liste abrufen</b>' + kw('Objekt aus Liste') + ' – <b>Erstes Objekt</b> aus <b>URLs</b>.</li>' +
-        '<li><b>URL erweitern</b>' + kw('erweitern') + ' – mit <b>Objekt aus Liste</b>.</li>' +
-        '<li><b>URL codieren</b>' + kw('codieren') + ' – mit <b>Erweiterte URL</b>.</li>' +
-        '<li><b>Text</b>' + kw('Text') + ': <code>https://www.tiktok.com/oembed?url=</code>' + copyBtn('https://www.tiktok.com/oembed?url=') + ' und direkt dahinter (ohne Leerzeichen) die Variable <b>Text der codierten URL</b>.</li>' +
-        '<li><b>Inhalte von URL abrufen</b>' + kw('Inhalte') + ' – mit der gelben Variable <b>Text</b>.</li>' +
-        '<li><b>Optional:</b> <b>Modell verwenden</b>' + kw('Modell') + ' mit der Anweisung ' + copyBtn(MODEL_PROMPT) + ' und am Ende <b>Inhalt der URL</b>.</li>' +
-        '<li><b>In Zwischenablage kopieren</b>' + kw('Zwischenablage') + ' – mit <b>Inhalt der URL</b> (mit Apple Intelligence: mit <b>Antwort</b>).</li>' +
-        '<li><b>Mitteilung anzeigen</b>' + kw('Mitteilung') + ' – Text „Rezept kopiert“.</li>' +
-      '</ol></details>';
+      '<details open><summary>TikTok &amp; Instagram – ohne Kurzbefehl</summary>' +
+        '<p style="margin-top:10px">Am schnellsten: Link kopieren, App öffnen, einfügen. Die App holt die Beschreibung samt Foto selbst.</p><ol class="guide">' +
+        '<li>Im Video auf <b>Teilen</b> (Pfeil) → <b>Link kopieren</b>.</li>' +
+        '<li>Karim’s Rezepte öffnen → <b>Geteiltes Rezept einfügen</b>.</li>' +
+        '<li>Fertig – mit eingerichteter KI wird die Beschreibung sauber sortiert, sonst nach Regeln erkannt.</li></ol>' +
+        '<p class="muted" style="font-size:13px">Steht das Rezept nur im Video (gesprochen oder eingeblendet): Video speichern und unter <b>+ → Aus Fotos, Screenshots oder Video</b> von der KI auslesen lassen (Gemini, gratis). Die Beschreibung wird über r.jina.ai geladen, das Foto über images.weserv.nl – beides gratis und ohne Konto, es geht nur der öffentliche Link dorthin.</p></details>';
   }
   function pricePanel() {
     var avail = S.prices && S.prices.stores && S.prices.stores.length ? S.prices.stores : [];
@@ -3081,7 +3074,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts: images.map(function (im) { return { inline_data: { mime_type: im.type, data: im.data } }; }).concat([{ text: userText }]) }],
         generationConfig: geminiGen(model, { responseMimeType: 'application/json', temperature: 0.2 })
-      }, sig, c.key, !!c.model, images.length ? 90 : 60).then(function (d) {
+      }, sig, c.key, !!c.model, images.some(function (im) { return /^video/.test(im.type); }) ? 240 : images.length ? 90 : 60).then(function (d) {
         var parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
         return parse(parts.map(function (x) { return x.text || ''; }).join(''));
       });
@@ -3159,8 +3152,29 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
       '<button class="btn ghost small" data-a="busy-cancel">Abbrechen</button></div>';
   }
   function curFolders() { return S.folder !== 'all' && S.folder !== 'fav' && folderById(S.folder) ? [S.folder] : []; }
+  function aiVideo(f) {
+    if (aiCfg().provider !== 'gemini') { toast('Videos kann nur Google Gemini lesen – unter Mehr → KI-Erkennung umstellen.'); return; }
+    var mb = f.size / 1048576;
+    if (mb > 15) { toast('Das Video ist zu groß (' + Math.round(mb) + ' MB, höchstens 15 MB). Kürzer aufnehmen oder Bildschirmfotos nehmen.'); return; }
+    busy('KI schaut sich das Video an … das dauert etwas');
+    var type = /quicktime|mov/i.test(f.type) ? 'video/mov' : /^video\//.test(f.type) ? f.type : 'video/mp4';
+    blobToDataUrl(f).then(function (u) {
+      return aiRecipe({ images: [{ type: type, data: String(u).split(',')[1] }], hint: 'Das ist ein Kochvideo (z. B. von TikTok oder Instagram). Lies Titel, Zutaten mit Mengen und die Schritte aus Text-Einblendungen, dem Gesprochenen und dem, was gezeigt wird. Erfinde nichts, was im Video nicht vorkommt – fehlende Mengen lässt du weg.' });
+    }).then(function (a) {
+      busy(null);
+      if (!a.ingredients.length && !a.steps.length) { toast('Im Video wurde kein Rezept gefunden.'); return; }
+      finishImport({ title: a.title, minutes: a.minutes, servings: a.servings, source: '', notes: a.notes, image: '', ingredients: a.ingredients, steps: a.steps }, '');
+    }).catch(function (err) {
+      busy(null);
+      if (err && err.name === 'AbortError') return;
+      toast('Video: ' + aiErrText(err));
+    });
+  }
   function aiPhotos(files) {
-    files = Array.prototype.slice.call(files || [], 0, 6);
+    files = Array.prototype.slice.call(files || []);
+    var vid = files.filter(function (f) { return /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name || ''); });
+    if (vid.length) { aiVideo(vid[0]); return; }
+    files = files.slice(0, 6);
     if (!files.length) return;
     busy(files.length > 1 ? 'KI liest deine ' + files.length + ' Bilder …' : 'KI liest dein Bild …');
     Promise.all(files.map(function (f) {
@@ -3474,6 +3488,87 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
       (S.importHint && S.importText.trim() ? '<div class="btn-row"><button class="btn ghost" data-a="raw">Trotzdem als Rezept anlegen</button></div>' : '') +
       '</main>';
   }
+  // TikTok & Instagram: Beschreibung über den geteilten Link holen. Die Seiten erlauben keinen direkten Abruf aus dem Browser,
+  // darum liest r.jina.ai (gratis, ohne Konto) die öffentliche Seite. Fotos lädt images.weserv.nl, damit sie dauerhaft gespeichert werden können.
+  var SOCIAL_RE = /https?:\/\/(?:(?:www|m|vm|vt)\.)?tiktok\.com\/[^\s"<>]+|https?:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(?:p|reels?|tv)\/[\w-]+[^\s"<>]*/i;
+  function socialOnly(text) {
+    var t = String(text || ''), m = SOCIAL_RE.exec(t);
+    if (!m) return null;
+    var rest = t.replace(m[0], '').replace(/https?:\/\/\S+/g, '').trim();
+    return rest.length < 160 && (rest.match(/\n/g) || []).length < 3 ? m[0].replace(/[).,;!]+$/, '') : null;
+  }
+  function fetchText(url, headers, sec) {
+    var ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, (sec || 45) * 1000) : 0;
+    return fetch(url, { headers: headers || {}, signal: ctl ? ctl.signal : undefined }).then(function (res) {
+      clearTimeout(t);
+      if (!res.ok) { var e = new Error('Fehler ' + res.status); e.status = res.status; throw e; }
+      return res.text();
+    }, function (e) { clearTimeout(t); throw e; });
+  }
+  function nodeText(el) {
+    el.querySelectorAll('br').forEach(function (b) { b.replaceWith('\n'); });
+    return (el.textContent || '').replace(/ /g, ' ').replace(/[ \t]+\n/g, '\n').trim();
+  }
+  function getSocial(url) {
+    if (/instagram\.com/i.test(url)) {
+      var code = (url.match(/\/(?:p|reels?|tv)\/([\w-]+)/i) || [])[1];
+      if (!code) return Promise.reject(new Error('Link nicht erkannt'));
+      return fetchText('https://r.jina.ai/https://www.instagram.com/p/' + code + '/embed/captioned/', { 'X-Return-Format': 'html' }).then(function (h) {
+        var doc = new DOMParser().parseFromString(h, 'text/html'), cap = doc.querySelector('.Caption');
+        if (cap) cap.querySelectorAll('.CaptionUsername, .CaptionComments').forEach(function (x) { x.remove(); });
+        var img = doc.querySelector('img.EmbeddedMediaImage');
+        return { caption: cap ? nodeText(cap) : '', image: img ? img.getAttribute('src') || '' : '', url: 'https://www.instagram.com/p/' + code + '/', kind: 'Instagram' };
+      });
+    }
+    return fetchText('https://r.jina.ai/' + url, { 'X-Return-Format': 'html' }).then(function (h) {
+      var it = null, m = /<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/.exec(h);
+      if (m) { try { it = JSON.parse(m[1]).__DEFAULT_SCOPE__['webapp.video-detail'].itemInfo.itemStruct; } catch (e) {} }
+      var desc = it && it.desc ? it.desc : '';
+      if (!desc) { var d = /"desc":"((?:[^"\\]|\\.)*)"/.exec(h); if (d) { try { desc = JSON.parse('"' + d[1] + '"'); } catch (e) {} } }
+      var au = it && it.author ? it.author.uniqueId || '' : '';
+      return { caption: desc, image: it && it.video ? it.video.originCover || it.video.cover || '' : '', url: au && it.id ? 'https://www.tiktok.com/@' + au + '/video/' + it.id : url, kind: 'TikTok' };
+    });
+  }
+  function microlinkCaption(url) {
+    return fetchText('https://api.microlink.io/?url=' + encodeURIComponent(url), null, 30).then(function (t) {
+      var d = JSON.parse(t).data || {}, desc = String(d.description || ''), q = desc.match(/[“"]([\s\S]+)[”"]\.?\s*$/);
+      return { caption: q ? q[1] : desc, image: d.image && d.image.url ? d.image.url : '', url: url, kind: /instagram/i.test(url) ? 'Instagram' : 'TikTok', partial: true };
+    });
+  }
+  function storeRemoteImage(url) {
+    if (!/^https?:\/\//.test(url || '')) return Promise.resolve('');
+    return fetch('https://images.weserv.nl/?url=' + encodeURIComponent(url) + '&w=1200&output=jpg&q=80').then(function (res) {
+      if (!res.ok) throw new Error('Foto');
+      return res.blob();
+    }).then(function (b) {
+      if (!b || b.size < 2000) return '';
+      var id = uid();
+      return imgPut(id, b).then(function () { IMG[id] = URL.createObjectURL(b); return 'idb:' + id; });
+    }).catch(function () { return ''; });
+  }
+  function socialImport(url) {
+    var kind = /instagram/i.test(url) ? 'Instagram' : 'TikTok';
+    busy('Hole die Beschreibung von ' + kind + ' …');
+    getSocial(url).then(function (sx) { return sx.caption ? sx : microlinkCaption(url).catch(function () { return sx; }); }, function () { return microlinkCaption(url); })
+      .then(function (sx) {
+        var cap = trim(sx.caption || '');
+        if (cap.replace(/#\S+|@\S+/g, '').trim().length < 20) {
+          busy(null);
+          nav('import', { importText: sx.url || url, importHint: 'Bei diesem ' + kind + '-Beitrag steht kein Rezept in der Beschreibung – vermutlich nur im Video. Speichere das Video und lies es unter <b>+ → Aus Fotos, Screenshots oder Video</b> mit der KI aus, oder klapp den Text auf und nutz die Aktionstaste („Rezept vom Bildschirm“).' }, S.view !== 'import');
+          return;
+        }
+        busy('Lade das Foto …');
+        return storeRemoteImage(sx.image).then(function (img) {
+          busy(null);
+          if (sx.partial) toast('Beschreibung evtl. gekürzt – bitte kurz prüfen');
+          startReview(cap + '\n' + (sx.url || url), { social: true, image: img });
+        });
+      }).catch(function (err) {
+        busy(null);
+        if (err && err.name === 'AbortError') return;
+        nav('import', { importText: url, importHint: 'Die Beschreibung von ' + kind + ' konnte gerade nicht geladen werden. Probier es gleich nochmal – oder klapp den Text auf und nutz die Aktionstaste („Rezept vom Bildschirm“).' }, S.view !== 'import');
+      });
+  }
   function unwrapShared(text) {
     var t = String(text || '').trim();
     var start = t.indexOf('{'), end = t.lastIndexOf('}');
@@ -3495,14 +3590,17 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     opts = opts || {};
     var lk = LINK_RE.exec(String(text || ''));
     if (lk && String(text).length < lk[0].length + 400) { importLink(lk[1]); return; }
+    var so = !opts.social && socialOnly(text);
+    if (so) { socialImport(so); return; }
     var u = unwrapShared(text);
+    if (u.empty && u.src && !opts.social) { socialImport(u.src); return; }
     if (u.empty) {
       nav('import', { importText: u.src || '', importHint: 'TikTok hat für dieses Video keine Beschreibung mitgeschickt. Klapp die Beschreibung auf und drück die <b>Aktionstaste</b> („Rezept vom Bildschirm“) – oder füge den Text hier ein.' }, S.view !== 'import');
       return;
     }
     text = u.text;
     var p = P.parse(text);
-    var rules = { title: p.title, minutes: p.minutes, servings: p.servings, source: p.source, notes: p.notes, image: p.image || '', ingredients: p.ingredients, steps: p.steps };
+    var rules = { title: p.title, minutes: p.minutes, servings: p.servings, source: p.source, notes: p.notes, image: opts.image || p.image || '', ingredients: p.ingredients, steps: p.steps };
     var content = text.replace(/https?:\/\/\S+/g, '').replace(/^\s*(?:bild|image|foto|photo)\s*:.*$/gim, '').trim();
     var useAi = aiOn() && !opts.rules && (opts.ai || aiCfg().auto) && navigator.onLine !== false && content.length >= 25;
     // Nur ein Link zu einer Rezeptseite (nicht Video-Apps/Osta, die erst im Browser entstehen): KI liest die Seite
@@ -3513,7 +3611,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     aiRecipe({ text: text.replace(/^\s*(?:bild|image|foto|photo)\s*:\s*https?:\/\/\S+\s*$/gim, '') }).then(function (a) {
       busy(null);
       if (!a.ingredients.length && !a.steps.length) { finishImport(rules, text); return; }
-      finishImport({ title: a.title || p.title, minutes: a.minutes || p.minutes, servings: a.servings || p.servings, source: p.source, notes: a.notes, image: p.image || '', ingredients: a.ingredients, steps: a.steps }, text);
+      finishImport({ title: a.title || p.title, minutes: a.minutes || p.minutes, servings: a.servings || p.servings, source: p.source, notes: a.notes, image: opts.image || p.image || '', ingredients: a.ingredients, steps: a.steps }, text);
     }).catch(function (err) {
       busy(null);
       if (err && err.name === 'AbortError') { if (S.view !== 'import') nav('import', { importText: text, importHint: '' }, true); return; }
@@ -3628,7 +3726,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
           '<button class="opt" data-a="paste"><span class="opt-ic accent">' + ic('clipboard') + '</span><span class="grow"><strong>Aus der Zwischenablage</strong><small>Nach Aktionstaste oder Kurzbefehl – wird automatisch erkannt</small></span></button>' +
           '<button class="opt" data-a="import"><span class="opt-ic">' + ic('wand') + '</span><span class="grow"><strong>Text einfügen</strong><small>Beschreibung von TikTok, Instagram, Webseite …</small></span></button>' +
           '<button class="opt" data-a="discover"><span class="opt-ic">' + ic('globe') + '</span><span class="grow"><strong>Im Internet suchen <span class="tag-ai">KI</span></strong><small>Gut bewertete Rezepte finden und mit einem Tipp übernehmen</small></span></button>' +
-          '<button class="opt" data-a="ai-photos"><span class="opt-ic">' + ic('camera') + '</span><span class="grow"><strong>Aus Fotos oder Screenshots <span class="tag-ai">KI</span></strong><small>Handgeschriebenes, Kochbuchseiten, Screenshots – bis zu 6 Bilder</small></span></button>' +
+          '<button class="opt" data-a="ai-photos"><span class="opt-ic">' + ic('camera') + '</span><span class="grow"><strong>Aus Fotos, Screenshots oder Video <span class="tag-ai">KI</span></strong><small>Handgeschriebenes, Kochbuchseiten, Screenshots – oder ein gespeichertes Koch-Video (mit Gemini)</small></span></button>' +
           '<button class="opt" data-a="new"><span class="opt-ic">' + ic('pencil') + '</span><span class="grow"><strong>Selbst schreiben</strong><small>Mit Foto, Zutaten und Schritten</small></span></button>');
       case 'ai-need':
         return sheetWrap('KI einrichten', '<h2 class="sheet-t">Dafür brauchst du die KI</h2><p class="sheet-sub">' + ({ search: 'Die Suche im Internet übernimmt die KI.', nutri: 'Die Nährwerte schätzt die KI.', subs: 'Ersatz-Vorschläge macht die KI.' }[s.why] || 'Bilder kann nur die KI lesen.') + ' Richte sie einmal unter <b>Mehr → KI-Erkennung</b> mit einem API-Schlüssel ein – das dauert zwei Minuten.</p>' +
