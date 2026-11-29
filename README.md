@@ -18,6 +18,7 @@ Unten gibt es fünf Bereiche (schwebende Glas-Leiste im iOS-26/27-Stil, Hell- un
 - **Entdecken** – mit der KI im Internet nach echten, gut bewerteten Rezepten suchen und mit einem Tipp übernehmen, oder **mit meinen Zutaten**: eingeben, was daheim ist, und sehen, welche Rezepte am besten passen und was fehlt.
 - **Planer** – Wochenansicht Montag bis Sonntag. Rezepte (mit Portionen) oder Notizen wie „Essen gehen“ auf Tage legen. **Woche füllen** schlägt Rezepte vor, die du länger nicht gekocht hast (wählbar aus Ordner und mit Höchstpreis pro Portion). Oben stehen die Kosten der Woche, bei Rezepten mit „über Nacht“, „marinieren“ usw. erinnert der Vortag ans Vorbereiten. **Einkaufen** legt alle Zutaten der Woche auf die Einkaufsliste.
 - **Einkauf** – oben die Rezepte mit ihren Portionen, darunter die zusammengerechneten Zutaten mit Preisen, sortiert nach Supermarkt. Bei jeder Zutat steht, für welches Rezept sie ist. Wischen nach rechts hakt ab, nach links verschiebt zu „Hast du daheim“. Gewürze und Kräuter stehen einzeln da.
+- **Fitness** – Ernährungstagebuch und Training in einem (siehe unten).
 - **Mehr** – Darstellung, Anleitungen für die Kurzbefehle (auch **iPhone-Timer** über die Uhr-App und **Einkaufsliste an Erinnerungen**), Ordner, KI, Supermärkte, **Sync zwischen Geräten** über ein privates GitHub-Repository, Backup mit Erinnerung.
 
 **TikTok & Instagram ohne Kurzbefehl:** Im Video auf Teilen → Link kopieren → App öffnen → Geteiltes Rezept einfügen. Die App holt die Beschreibung samt Foto selbst (über die Gratis-Dienste r.jina.ai und images.weserv.nl, nur der öffentliche Link wird übergeben). Steht das Rezept nur im Video, kann Google Gemini ein gespeichertes Video auslesen (+ → Aus Fotos, Screenshots oder Video, bis 15 MB).
@@ -52,14 +53,26 @@ Unter **Mehr → KI-Erkennung** kannst du einen eigenen, **kostenlosen** API-Sch
 
 - Im Rezept die **Portionen** einstellen und **Einkaufen** tippen – oder im Planer **Einkaufen** für die ganze Woche. Die Portionen pro Rezept änderst du jederzeit oben in der Einkaufsliste.
 - Gleiche Zutaten aus mehreren Rezepten werden zusammengezählt. Salz, Öl, Gewürze & Co. stehen unter „Hast du wahrscheinlich daheim“.
-- **Günstigste Mischung** zeigt jede Zutat beim billigsten Laden; tippst du auf einen Laden, siehst du alles dort.
+- **Günstigste Mischung** zeigt jede Zutat beim billigsten Laden; tippst du auf einen Laden, siehst du alles dort. Jeder Laden rechnet dabei die **ganze Liste**: Was es dort nicht gibt („woanders“), wird mit dem günstigsten anderen Laden ergänzt – so sind die Summen vergleichbar und die Mischung ist nie teurer als ein einzelner Laden.
 - Die Preise kommen jeden Morgen automatisch von **heisse-preise.io**, einem Open-Source-Preisvergleich für österreichische Supermärkte. Es sind Richtwerte; die Zuordnung Produkt ↔ Zutat passiert über den Produktnamen. Prüfen kannst du sie unter https://k4rim1.github.io/karims-rezepte/preise-check.txt
 - **Hofer** kommt jeden Morgen direkt von hofer.at. Hofer zeigt online aber nur einen Teil des Sortiments (vor allem Milchprodukte, Fleisch, Brot, Fisch, Aktionen); für den Rest nimmt die App den letzten bekannten Hofer-Preis von heisse-preise.io und zeigt dessen Datum an. **Billa** ist tagesaktuell, **Spar** so aktuell wie heisse-preise.io. **Lidl** veröffentlicht seine normalen Preise nicht online (nur Flugblatt-Aktionen) und fehlt deshalb; **Penny** ist in den Daten nicht enthalten.
 - Zutaten, die die App nicht kennt (z. B. Sriracha, Kapern, Reispapier), sucht sie unter allen rund 15.000 Lebensmitteln in **produkte.json** und markiert Treffer mit ≈. Mit eingerichteter KI-Erkennung übersetzt die KI solche Zutaten zuerst in übliche österreichische Produktnamen und schätzt den Preis, wenn gar nichts passt („KI-Schätzung“).
 
+## Fitness: Ernährung & Training
+
+Einmal unter **Fitness → Profil** Geschlecht, Geburtsjahr, Größe, Gewicht, Alltag und Ziel (abnehmen, halten, Muskeln aufbauen) eintragen. Die App rechnet daraus deinen Bedarf (Mifflin-St-Jeor-Formel): Kalorien, Eiweiß, Kohlenhydrate, Fett, Ballaststoffe und Wasser. Nach etwa zwei Wochen mit Einträgen und Wiegen lernt sie deinen **echten Verbrauch** aus Essen und Gewichtsverlauf (wie MacroFactor) und passt die Ziele an.
+
+- **Heute** – Kalorien-Ring und Makros, Mahlzeiten, Wasser-Gläser, Training des Tages, Gewicht und Schritte. Mit den Pfeilen blätterst du durch frühere Tage, „Wie gestern“ übernimmt eine ganze Mahlzeit.
+- **Essen eintragen** – **Foto** vom Teller oder von der Nährwerttabelle (die KI erkennt alles und schätzt die Mengen, du kannst die Gramm anpassen), **Beschreiben** („2 Semmeln mit Butter, Melange“), **Produkt suchen** und **Barcode** über Open Food Facts, **aus deinen Rezepten** (Portionen wählen, Nährwerte schätzt die KI einmal pro Rezept), **nur Kalorien** und „Zuletzt gegessen“. Im Rezept geht es auch über **⋯ → Gegessen eintragen**, im Planer geplante Gerichte stehen unter „Geplant“.
+- **Training** – Sport eintragen (24 Sportarten, Verbrauch nach MET-Werten, beim Laufen/Gehen/Radfahren nach Tempo), Wochenplan mit Uhrzeiten (als Kalender-Datei mit Erinnerung exportierbar), **Workouts** mit Übungen, Sätzen und Wiederholungen (Vorlagen: Ganzkörper, Push/Pull/Beine, Zuhause), Workout-Logger mit den Werten vom letzten Mal, Pausen-Timer mit Ton und **Rekorden** (geschätztes 1RM). Die KI erstellt auf Wunsch einen ganzen Plan.
+- **Fortschritt** – geglätteter Gewichtstrend mit Prognose zum Zielgewicht, Kalorien und Eiweiß im Schnitt, Trainingsminuten pro Woche (WHO-Empfehlung 150 min).
+- **Coach** (✦ oben rechts) – beantwortet Fragen mit deinem Profil, deinen Einträgen, deinem Training und deinen Rezepten, z. B. „Was soll ich heute noch essen?“.
+- **Apple Health / Apple Watch** – eine Web-App darf Health nicht lesen. Ein Kurzbefehl mit Automation schickt Schritte, Aktivkalorien und Gewicht jeden Abend über den privaten Eingang (Anleitung unter Fitness → Profil).
+- Alle Werte sind Richtwerte, kein ärztlicher Rat. Die App bleibt beim Abnehmen nie unter dem Grundumsatz.
+
 ## Wartung
 
 - **Preise veraltet?** Auf GitHub im Repository **Actions → Kochbuch veröffentlichen → Run workflow**. GitHub pausiert tägliche Abläufe, wenn im Repository längere Zeit nichts passiert.
-- **Backup:** In der App unter **Mehr → Backup speichern** (z. B. in iCloud Drive). Das Backup enthält Rezepte, Fotos, Ordner und Wochenplan. Wenn du die App vom Home-Bildschirm löschst, sind auch die Rezepte weg.
+- **Backup:** In der App unter **Mehr → Backup speichern** (z. B. in iCloud Drive). Das Backup enthält Rezepte, Fotos, Ordner, Wochenplan und das Fitness-Tagebuch. Wenn du die App vom Home-Bildschirm löschst, sind auch die Rezepte weg.
 - **Am PC:** Adresse in Chrome oder Edge öffnen → in der Adressleiste **App installieren**. Rezepte überträgst du mit Backup speichern / laden.
 - Öffentlich ist nur der App-Code in diesem Repository. Rezepte und Einkaufslisten liegen nur auf deinem Gerät.
