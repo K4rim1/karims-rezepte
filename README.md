@@ -14,7 +14,8 @@ Rezepte speichern, Koch-Videos von TikTok und Instagram übernehmen und Einkaufs
 
 Unten gibt es vier Bereiche:
 
-- **Rezepte** – alle Rezepte als Karten mit Foto, Suche, Sortierung, **Favoriten** (Stern) und **Ordner** (z. B. „Meal Prep“). Mit **+** holst du ein Rezept aus der Zwischenablage, fügst Text ein oder schreibst es selbst.
+- **Rezepte** – alle Rezepte als Karten mit Foto, Suche, Sortierung, **Favoriten** (Stern) und **Ordner** (z. B. „Meal Prep“). Ordner können Unterordner haben. Über das Sortieren-Symbol (oder Mehr → Ordner) wählst du die Ansicht: **Filterleiste** über allen Rezepten oder **Ordner wie im Explorer** – oben alle Ordner, reintippen, darin Unterordner und Rezepte, mit Zurück eine Ebene hoch. Mit **+** holst du ein Rezept aus der Zwischenablage, fügst Text ein oder schreibst es selbst.
+- **Entdecken** – mit der KI im Internet nach echten, gut bewerteten Rezepten suchen und mit einem Tipp übernehmen.
 - **Planer** – Wochenansicht Montag bis Sonntag. Rezepte (mit Portionen) oder Notizen wie „Essen gehen“ auf Tage legen. **Einkaufen** legt alle Zutaten der Woche auf die Einkaufsliste.
 - **Einkauf** – oben die Rezepte mit ihren Portionen, darunter die zusammengerechneten Zutaten mit Preisen, sortiert nach Supermarkt. Bei jeder Zutat steht, für welches Rezept sie ist.
 - **Mehr** – Anleitungen für die Kurzbefehle, Ordner verwalten, Supermärkte, Backup.

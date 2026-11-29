@@ -54,7 +54,7 @@ a { color: var(--accent-text); }
 
 /* Untere Leiste */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: rgba(16,12,26,.9); -webkit-backdrop-filter: saturate(160%) blur(20px); backdrop-filter: saturate(160%) blur(20px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-.tabbar-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--tabh); }
+.tabbar-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabh); }
 .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 650; color: var(--faint); position: relative; }
 .tab.on { color: var(--accent-text); }
 .tab .badge { position: absolute; top: 5px; left: calc(50% + 7px); }
@@ -75,6 +75,25 @@ a { color: var(--accent-text); }
 .fchip.on small { color: rgba(255,255,255,.85); }
 .fchip.add { border-style: dashed; color: var(--accent-text); }
 .sel-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.xlist { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; margin: 0 0 8px; }
+.xrow { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px 10px 12px; min-height: 62px; border-bottom: 1px solid var(--line); }
+.xrow:last-child { border-bottom: 0; }
+.xrow:active { background: var(--surface-2); }
+.xrow .xic { width: 42px; height: 42px; border-radius: 12px; background: var(--surface-3); display: grid; place-items: center; font-size: 22px; flex: none; color: var(--accent-text); }
+.xrow .grow { flex: 1; min-width: 0; }
+.xrow strong { display: block; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xrow small { display: block; color: var(--muted); font-size: 13px; }
+.xrow > .ic:last-child { color: var(--faint); flex: none; }
+.xrow.add { min-height: 52px; color: var(--accent-text); font-weight: 650; }
+.xrow.add .xic { background: transparent; }
+.xhead { display: flex; align-items: center; gap: 12px; margin: 6px 2px 16px; }
+.xhead .xe { font-size: 34px; line-height: 1; }
+.xhead .h1 { font-size: 28px; }
+.xpath { color: var(--muted); font-size: 13px; font-weight: 650; margin-bottom: 3px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 4px; margin: 8px 0 4px; }
+.seg button { height: 40px; border-radius: 10px; font-weight: 650; font-size: 14px; color: var(--muted); }
+.seg button.on { background: var(--grad); color: #fff; }
+.indent-1 { margin-left: 18px; } .indent-2 { margin-left: 36px; } .indent-3 { margin-left: 54px; }
 .list-head, .sec-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 2px 10px; }
 .sec-row { margin: 0 2px 10px; }
 .sec { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 0; display: flex; align-items: center; gap: 7px; }
@@ -1453,7 +1472,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
   try { E.init(JSON.parse(document.getElementById('katalog').textContent)); } catch (e) { E.init([]); }
   var KEY = 'kochbuch.recipes.v1', SHOP_KEY = 'kochbuch.shop.v1', FOLD_KEY = 'kochbuch.folders.v1', PLAN_KEY = 'kochbuch.plan.v1',
     PREF_KEY = 'kochbuch.prefs.v1', DRAFT_KEY = 'kochbuch.draft.v1', HINT_KEY = 'kochbuch.hintDismissed', DIRECT_KEY = 'kochbuch.directSave';
-  var ROOTS = { recipes: 1, plan: 1, shop: 1, more: 1 };
+  var ROOTS = { recipes: 1, discover: 1, plan: 1, shop: 1, more: 1 };
   var app = document.getElementById('app');
   var S = {
     view: 'recipes', root: 'recipes', id: null,
@@ -1528,6 +1547,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     S.recipes = Array.isArray(data) ? data.filter(Boolean).map(normalize) : [];
     var f = lsJson(FOLD_KEY, []);
     S.folders = Array.isArray(f) ? f.filter(function (x) { return x && x.id && x.name; }) : [];
+    fixFolderParents();
     var pl = lsJson(PLAN_KEY, {});
     S.plan = pl && typeof pl === 'object' ? pl : {};
     var limit = ymd(addDays(new Date(), -70));
@@ -1567,6 +1587,42 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
 
   function byId(id) { for (var i = 0; i < S.recipes.length; i++) if (S.recipes[i].id === id) return S.recipes[i]; return null; }
   function folderById(id) { for (var i = 0; i < S.folders.length; i++) if (S.folders[i].id === id) return S.folders[i]; return null; }
+  // Ordner können in Ordnern liegen (f.parent); ohne parent = oberste Ebene
+  function explorer() { return S.prefs.layout === 'explorer'; }
+  function parentOf(f) { return f && f.parent && f.parent !== f.id && folderById(f.parent) ? f.parent : ''; }
+  function byFolderName(a, b) { return a.name.localeCompare(b.name, 'de'); }
+  function childFolders(pid) { return S.folders.filter(function (f) { return parentOf(f) === (pid || ''); }).sort(byFolderName); }
+  function folderPath(id) {
+    var out = [], f = folderById(id), guard = 0;
+    while (f && guard++ < 30) { out.unshift(f); f = folderById(parentOf(f)); }
+    return out;
+  }
+  function folderLabel(f, withEmoji) {
+    return folderPath(f.id).map(function (x, i, a) { return (withEmoji && i === a.length - 1 ? x.emoji + ' ' : '') + x.name; }).join(' › ');
+  }
+  function descendantIds(id) {
+    var out = [], todo = [id];
+    while (todo.length) { var c = todo.shift(); childFolders(c).forEach(function (f) { if (out.indexOf(f.id) === -1) { out.push(f.id); todo.push(f.id); } }); }
+    return out;
+  }
+  // alle Ordner in Baum-Reihenfolge mit Tiefe (für Listen und Auswahl)
+  function folderTree() {
+    var out = [];
+    var walk = function (pid, d) { childFolders(pid).forEach(function (f) { out.push({ f: f, d: d }); if (d < 12) walk(f.id, d + 1); }); };
+    walk('', 0);
+    return out;
+  }
+  function fixFolderParents() {
+    // kaputte oder kreisförmige Verweise auf die oberste Ebene setzen
+    S.folders.forEach(function (f) {
+      var seen = {}, x = f, guard = 0;
+      while (x && x.parent && guard++ < 40) {
+        if (seen[x.id] || !folderById(x.parent)) { f.parent = ''; break; }
+        seen[x.id] = 1; x = folderById(x.parent);
+      }
+      if (guard >= 40) f.parent = '';
+    });
+  }
   function baseServ(r) { var n = parseInt(r.servings, 10); return n > 0 ? n : null; }
   function factorFor(r, p) { var b = baseServ(r); return b ? p / b : p; }
   function portionLabel(r, p) { return baseServ(r) ? plural(p, 'Portion', 'Portionen') : '× ' + p; }
@@ -1733,15 +1789,17 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
 
   // ---------- Navigation mit Verlauf (Zurück-Geste / -Taste) ----------
   var depth = 0;
-  function scrollKey() { return S.view + (S.view === 'detail' ? ':' + S.id : ''); }
+  function scrollKey() { return S.view + (S.view === 'detail' ? ':' + S.id : '') + (S.view === 'recipes' && explorer() ? ':' + S.folder : ''); }
   function nav(view, extra, push) {
     S.scroll[scrollKey()] = window.scrollY;
+    // aktuellen Eintrag (inkl. geöffnetem Ordner) festhalten, damit „Zurück“ genau dorthin führt
+    if (push) try { history.replaceState({ v: S.view, id: S.id, d: depth, fo: S.folder }, ''); } catch (e) {}
     if (extra) for (var k in extra) S[k] = extra[k];
     S.view = view; S.sheet = null;
     if (ROOTS[view]) S.root = view;
     try {
-      if (push) { depth++; history.pushState({ v: view, id: S.id, d: depth }, ''); }
-      else history.replaceState({ v: view, id: S.id, d: depth }, '');
+      if (push) { depth++; history.pushState({ v: view, id: S.id, d: depth, fo: S.folder }, ''); }
+      else history.replaceState({ v: view, id: S.id, d: depth, fo: S.folder }, '');
     } catch (e) {}
     render();
     window.scrollTo(0, push ? 0 : (S.scroll[scrollKey()] || 0));
@@ -1761,6 +1819,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     if (v === 'form' && !S.form) v = S.root;
     if (v !== 'form') S.form = null;
     S.view = v; S.id = st.id; S.sheet = null;
+    if (explorer() && st.fo) S.folder = st.fo;
     if (ROOTS[v]) S.root = v;
     render();
     window.scrollTo(0, S.scroll[scrollKey()] || 0);
@@ -1784,7 +1843,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
       return '<button class="tab' + (S.view === v ? ' on' : '') + '" data-a="tab-go" data-v="' + v + '"' + (S.view === v ? ' aria-current="page"' : '') + '>' +
         ic(icon, 24) + '<span>' + label + '</span>' + (badge ? '<span class="badge">' + badge + '</span>' : '') + '</button>';
     };
-    return '<nav class="tabbar" aria-label="Bereiche"><div class="tabbar-in">' + t('recipes', 'book', 'Rezepte') + t('plan', 'calendar', 'Planer', planned) +
+    return '<nav class="tabbar" aria-label="Bereiche"><div class="tabbar-in">' + t('recipes', 'book', 'Rezepte') + t('discover', 'globe', 'Entdecken') + t('plan', 'calendar', 'Planer', planned) +
       t('shop', 'cart', 'Einkauf', n) + t('more', 'dots', 'Mehr') + '</div></nav>';
   }
   function metaPills(r, withSource) {
@@ -1832,30 +1891,100 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     var q = S.query.trim().toLowerCase();
     return sortedList().filter(function (r) {
       if (S.folder === 'fav' && !r.fav) return false;
-      if (S.folder !== 'all' && S.folder !== 'fav' && r.folders.indexOf(S.folder) === -1) return false;
+      if (S.folder !== 'all' && S.folder !== 'fav' && S.folder !== 'every' && r.folders.indexOf(S.folder) === -1) return false;
       return !q || (r.title + ' ' + r.ingredients.join(' ') + ' ' + r.notes).toLowerCase().indexOf(q) !== -1;
     });
   }
 
-  function viewRecipes() {
+  function recipesTop() {
     var showHint = isIOS() && !isStandalone() && !lsGet(HINT_KEY);
-    var dr = loadDraft(), n = S.recipes.length;
-    if (S.folder !== 'all' && S.folder !== 'fav' && !folderById(S.folder)) S.folder = 'all';
-    return top('Karim’s Rezepte', 'Rezepte', '<button class="round" data-a="discover" aria-label="Rezepte im Internet suchen">' + ic('globe', 20) + '</button>' + (n ? '<button class="round" data-a="sort-open" aria-label="Sortieren">' + ic('sort', 20) + '</button>' : '')) +
-      '<main class="wrap">' +
-      (showHint ? '<div class="hint">' + ic('share', 20) + '<span>Tippe in Safari auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>. Öffne die App danach immer über das Symbol – Safari und App speichern Rezepte getrennt.</span><button class="x" data-a="dismiss-hint" aria-label="Hinweis schließen">' + ic('x', 18) + '</button></div>' : '') +
+    var dr = loadDraft();
+    return (showHint ? '<div class="hint">' + ic('share', 20) + '<span>Tippe in Safari auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>. Öffne die App danach immer über das Symbol – Safari und App speichern Rezepte getrennt.</span><button class="x" data-a="dismiss-hint" aria-label="Hinweis schließen">' + ic('x', 18) + '</button></div>' : '') +
       (dr ? '<div class="draft">' + ic('pencil', 20) + '<span><b>Unfertiges Rezept</b><small>' + esc(trim(dr.title) || 'Ohne Titel') + '</small></span><button class="go" data-a="draft-go">Weiter</button><button class="x" data-a="draft-del" aria-label="Entwurf verwerfen">' + ic('x', 18) + '</button></div>' : '') +
-      '<button class="paste-cta" data-a="paste">' + ic('clipboard', 24) + '<span><strong>Geteiltes Rezept einfügen</strong><small>Nach Aktionstaste, Kurzbefehl oder Kopieren</small></span></button>' +
-      (n ? '<label class="search">' + ic('search', 18) + '<input type="search" data-bind="query" placeholder="Rezepte oder Zutaten suchen …" value="' + esc(S.query) + '" aria-label="Suchen" enterkeyhint="search">' +
-        (S.query ? '<button class="x" data-a="query-clear" aria-label="Suche löschen">' + ic('x', 16) + '</button>' : '') + '</label>' + folderChips() : '') +
+      '<button class="paste-cta" data-a="paste">' + ic('clipboard', 24) + '<span><strong>Geteiltes Rezept einfügen</strong><small>Nach Aktionstaste, Kurzbefehl oder Kopieren</small></span></button>';
+  }
+  function searchBox() {
+    return '<label class="search">' + ic('search', 18) + '<input type="search" data-bind="query" placeholder="Rezepte oder Zutaten suchen …" value="' + esc(S.query) + '" aria-label="Suchen" enterkeyhint="search">' +
+      (S.query ? '<button class="x" data-a="query-clear" aria-label="Suche löschen">' + ic('x', 16) + '</button>' : '') + '</label>';
+  }
+
+  // ---------- Ordner-Ansicht wie im Explorer ----------
+  function folderCounts(fid) {
+    var r = S.recipes.filter(function (x) { return x.folders.indexOf(fid) > -1; }).length, f = childFolders(fid).length;
+    var p = [];
+    if (f) p.push(plural(f, 'Ordner', 'Ordner'));
+    p.push(plural(r, 'Rezept', 'Rezepte'));
+    return p.join(' · ');
+  }
+  function xRow(id, icon, name, sub) {
+    return '<button class="xrow" data-a="xf" data-f="' + esc(id) + '"><span class="xic">' + icon + '</span><span class="grow"><strong>' + name + '</strong><small>' + sub + '</small></span>' + ic('chev', 18) + '</button>';
+  }
+  function viewExplorer() {
+    var fid = S.folder, f = folderById(fid);
+    if (fid !== 'all' && fid !== 'fav' && fid !== 'every' && !f) S.folder = fid = 'all';
+    var n = S.recipes.length, sortBtn = n ? '<button class="round" data-a="sort-open" aria-label="Sortieren und Ansicht">' + ic('sort', 20) + '</button>' : '';
+    if (fid === 'all') {
+      return top('Karim’s Rezepte', 'Rezepte', sortBtn) + '<main class="wrap">' + recipesTop() + (n ? searchBox() : '') + '<div id="grid">' + explorerRoot() + '</div></main>' +
+        '<button class="fab" data-a="add" aria-label="Rezept hinzufügen">' + ic('plus', 28) + '</button>';
+    }
+    return explorerFolder(fid, f, sortBtn);
+  }
+  function explorerRoot() {
+      var n = S.recipes.length, body;
+      if (!n && !S.folders.length) body = gridHtml();
+      else if (S.query.trim()) {
+        var hits = filtered();
+        body = '<div class="list-head"><h2 class="sec">Treffer in allen Ordnern · ' + hits.length + '</h2></div>' +
+          (hits.length ? '<div class="grid">' + hits.map(cardHtml).join('') + '</div>' : '<div class="empty"><p>Nichts gefunden.<br><br><button class="btn accent small" data-a="discover-q">' + ic('globe', 18) + '„' + esc(S.query) + '“ im Internet suchen</button></p></div>');
+      } else {
+        var loose = sortedList().filter(function (r) { return !r.folders.some(function (id) { return folderById(id); }); });
+        var favs = S.recipes.filter(function (r) { return r.fav; }).length;
+        body = '<div class="list-head"><h2 class="sec">Ordner</h2></div><div class="xlist">' +
+          xRow('every', ic('book', 22), 'Alle Rezepte', plural(n, 'Rezept', 'Rezepte')) +
+          (favs ? xRow('fav', '★', 'Favoriten', plural(favs, 'Rezept', 'Rezepte')) : '') +
+          childFolders('').map(function (x) { return xRow(x.id, esc(x.emoji), esc(x.name), folderCounts(x.id)); }).join('') +
+          '<button class="xrow add" data-a="folder-new" data-in=""><span class="xic">' + ic('plus', 22) + '</span><span class="grow">Neuer Ordner</span></button></div>' +
+          (loose.length ? '<div class="list-head"><h2 class="sec">Ohne Ordner · ' + loose.length + '</h2></div><div class="grid">' + loose.map(cardHtml).join('') + '</div>' : '');
+      }
+      return body;
+  }
+  // In einem Ordner: Unterordner, dann Rezepte
+  function explorerFolder(fid, f, sortBtn) {
+    var path = f ? folderPath(f.id) : [], par = path.length > 1 ? path[path.length - 2] : null;
+    var up = '<button class="tbtn" data-a="xf-up">' + ic('back', 22) + '<span>' + esc(par ? par.name : 'Rezepte') + '</span></button>';
+    var acts = sortBtn ? '<button class="tbtn icon" data-a="sort-open" aria-label="Sortieren und Ansicht">' + ic('sort', 20) + '</button>' : '';
+    if (f) acts = '<button class="tbtn icon" data-a="folder-edit" data-f="' + esc(f.id) + '" aria-label="Ordner bearbeiten">' + ic('pencil', 20) + '</button>' + acts;
+    var list = filtered(), subs = f ? childFolders(f.id) : [];
+    var head = '<div class="xhead"><span class="xe">' + (f ? esc(f.emoji) : fid === 'fav' ? '★' : ic('book', 30)) + '</span><div>' +
+      (path.length > 1 ? '<div class="xpath">' + path.slice(0, -1).map(function (x) { return esc(x.name); }).join(' › ') + '</div>' : '') +
+      '<h1 class="h1">' + (f ? esc(f.name) : fid === 'fav' ? 'Favoriten' : 'Alle Rezepte') + '</h1></div></div>';
+    var subHtml = f ? '<div class="xlist">' + subs.map(function (x) { return xRow(x.id, esc(x.emoji), esc(x.name), folderCounts(x.id)); }).join('') +
+      '<button class="xrow add" data-a="folder-new" data-in="' + esc(f.id) + '"><span class="xic">' + ic('plus', 22) + '</span><span class="grow">Neuer Unterordner</span></button></div>' : '';
+    var recs = list.length ? '<div class="list-head"><h2 class="sec">' + (subs.length ? 'Rezepte · ' : '') + plural(list.length, 'Rezept', 'Rezepte') + '</h2></div><div class="grid">' + list.map(cardHtml).join('') + '</div>'
+      : '<div class="empty"><p>' + (f ? (subs.length ? 'Hier liegen noch keine Rezepte direkt drin.' : 'Dieser Ordner ist noch leer.') + ' Öffne ein Rezept und tippe auf <b>Ordner</b> – oder tippe auf <b>+</b> für ein neues Rezept hier drin.' : 'Noch keine Favoriten. Tippe in einem Rezept auf den <b>Stern</b>.') + '</p></div>';
+    return bar(up, '', acts) + '<main class="wrap">' + head + subHtml + recs + '</main>' +
+      '<button class="fab" data-a="add" aria-label="Rezept hinzufügen">' + ic('plus', 28) + '</button>';
+  }
+
+  function viewRecipes() {
+    if (explorer()) return viewExplorer();
+    var n = S.recipes.length;
+    if (S.folder === 'every') S.folder = 'all';
+    if (S.folder !== 'all' && S.folder !== 'fav' && !folderById(S.folder)) S.folder = 'all';
+    return top('Karim’s Rezepte', 'Rezepte', n ? '<button class="round" data-a="sort-open" aria-label="Sortieren und Ansicht">' + ic('sort', 20) + '</button>' : '') +
+      '<main class="wrap">' + recipesTop() + (n ? searchBox() + folderChips() : '') +
       '<div id="grid">' + gridHtml() + '</div>' +
       '</main><button class="fab" data-a="add" aria-label="Rezept hinzufügen">' + ic('plus', 28) + '</button>';
+  }
+  function layoutSeg() {
+    return '<div class="seg" role="group" aria-label="Ansicht"><button class="' + (explorer() ? '' : 'on') + '" data-a="layout-set" data-l="chips" aria-pressed="' + !explorer() + '">Filterleiste</button>' +
+      '<button class="' + (explorer() ? 'on' : '') + '" data-a="layout-set" data-l="explorer" aria-pressed="' + explorer() + '">Ordner wie Explorer</button></div>';
   }
   function folderChips() {
     var cnt = function (fid) { return S.recipes.filter(function (r) { return fid === 'fav' ? r.fav : r.folders.indexOf(fid) > -1; }).length; };
     var c = function (id, label, n) { return '<button class="fchip' + (S.folder === id ? ' on' : '') + '" data-a="folder" data-f="' + esc(id) + '">' + label + ' <small>' + n + '</small></button>'; };
     return '<div class="fchips" id="fchips">' + c('all', 'Alle', S.recipes.length) + c('fav', '★ Favoriten', cnt('fav')) +
-      S.folders.map(function (f) { return c(f.id, esc(f.emoji) + ' ' + esc(f.name), cnt(f.id)); }).join('') +
+      folderTree().map(function (t) { return c(t.f.id, esc(t.f.emoji) + ' ' + esc(t.f.name), cnt(t.f.id)); }).join('') +
       '<button class="fchip add" data-a="folder-new">' + ic('plus', 15) + 'Ordner</button></div>';
   }
   function gridHtml() {
@@ -2359,8 +2488,10 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     return top('Einstellungen &amp; Hilfe', 'Mehr') + '<main class="wrap more">' +
       '<section class="panel"><h2 class="sec">Rezepte holen</h2>' + shareGuide() + '</section>' +
       '<section class="panel"><h2 class="sec">Ordner</h2>' +
-        (S.folders.length ? '<ul class="flist">' + S.folders.map(function (f) {
-          return '<li><span class="grow">' + esc(f.emoji) + ' ' + esc(f.name) + '<small>' + plural(cnt(f.id), 'Rezept', 'Rezepte') + '</small></span><button class="linkbtn" data-a="folder-edit" data-f="' + esc(f.id) + '">' + ic('pencil', 15) + 'Bearbeiten</button></li>';
+        '<p>So zeigt der Reiter <b>Rezepte</b> deine Ordner: als <b>Filterleiste</b> über allen Rezepten oder <b>wie im Explorer</b> – oben alle Ordner, reintippen, darin Unterordner und Rezepte.</p>' + layoutSeg() +
+        (S.folders.length ? '<ul class="flist" style="margin-top:12px">' + folderTree().map(function (t) {
+          var f = t.f;
+          return '<li' + (t.d ? ' class="indent-' + Math.min(t.d, 3) + '"' : '') + '><span class="grow">' + esc(f.emoji) + ' ' + esc(f.name) + '<small>' + plural(cnt(f.id), 'Rezept', 'Rezepte') + '</small></span><button class="linkbtn" data-a="folder-edit" data-f="' + esc(f.id) + '">' + ic('pencil', 15) + 'Bearbeiten</button></li>';
         }).join('') + '</ul>' : '<p>Mit Ordnern sortierst du deine Rezepte, z. B. „Meal Prep“, „Schnell“ oder „Süßes“. Ein Rezept kann in mehreren Ordnern sein.</p>') +
         '<div class="btn-row"><button class="btn ghost" data-a="folder-new">' + ic('plus', 18) + 'Neuer Ordner</button></div></section>' +
       '<section class="panel"><h2 class="sec">Einfügen</h2>' +
@@ -2439,9 +2570,9 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
       '<input class="t-input" data-f="title" value="' + esc(f.title) + '" placeholder="Name des Rezepts" autocomplete="off" aria-label="Titel">' +
       '<div class="row2">' + field('Zeit <small>(Minuten)</small>', '<input data-f="minutes" inputmode="numeric" value="' + esc(f.minutes) + '" placeholder="z. B. 25" autocomplete="off">') +
         field('Portionen', '<input data-f="servings" inputmode="numeric" value="' + esc(f.servings) + '" placeholder="z. B. 2" autocomplete="off">') + '</div>' +
-      '<div class="field"><span class="lbl">Ordner</span><div class="sel-chips">' + S.folders.map(function (x) {
-        var on = f.folders.indexOf(x.id) > -1;
-        return '<button class="fchip' + (on ? ' on' : '') + '" data-a="form-folder" data-f="' + esc(x.id) + '" aria-pressed="' + on + '">' + esc(x.emoji) + ' ' + esc(x.name) + '</button>';
+      '<div class="field"><span class="lbl">Ordner</span><div class="sel-chips">' + folderTree().map(function (t) {
+        var x = t.f, on = f.folders.indexOf(x.id) > -1;
+        return '<button class="fchip' + (on ? ' on' : '') + '" data-a="form-folder" data-f="' + esc(x.id) + '" aria-pressed="' + on + '">' + esc(x.emoji) + ' ' + esc(folderLabel(x)) + '</button>';
       }).join('') + '<button class="fchip add" data-a="folder-new" data-for="form">' + ic('plus', 15) + 'Neuer Ordner</button></div></div>' +
       '<section class="ed-sec"><div class="sec-row"><h2 class="sec">Zutaten</h2><button class="linkbtn" data-a="bulk" data-k="ings">' + ic('clipboard', 15) + 'Liste einfügen</button></div>' +
         '<ul class="ed-list" data-list="ings">' + ingRows + '</ul>' +
@@ -2929,8 +3060,8 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
           (x.done ? '<span class="pill">' + ic('check', 15) + 'Übernommen</span>' : '<button class="pill acc" data-a="disc-import" data-i="' + i + '">' + ic('download', 15) + 'Übernehmen</button>') + '</div></div>';
       }).join('');
     } else if (list) res = '<div class="empty"><p>Keine passenden Rezepte gefunden. Versuch es mit anderen Worten.</p></div>';
-    return bar(backBtn, '<span class="bar-title">Rezepte entdecken</span>', '') +
-      '<main class="wrap notab">' +
+    return top('Rezepte im Internet', 'Entdecken') +
+      '<main class="wrap">' +
       (aiOn() ? '' : '<div class="note-box">' + ic('info', 18) + '<span>Für die Suche im Internet brauchst du die <b>KI-Erkennung</b> (Mehr → KI-Erkennung) – mit Google Gemini gratis.</span></div>') +
       '<p class="lead">Sag, worauf du Lust hast – die KI sucht im Internet nach echten, gut bewerteten Rezepten. Mit <b>Übernehmen</b> landet das Rezept in deiner Sammlung.</p>' +
       '<label class="search">' + ic('search', 18) + '<input type="search" data-bind="discq" value="' + esc(d.q || '') + '" placeholder="z. B. cremiges Hähnchen-Curry, schnell" enterkeyhint="search" aria-label="Wonach suchen?"></label>' +
@@ -3102,7 +3233,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
         return sheetWrap('KI einrichten', '<h2 class="sheet-t">Dafür brauchst du die KI</h2><p class="sheet-sub">' + (s.why === 'search' ? 'Die Suche im Internet übernimmt die KI.' : 'Bilder kann nur die KI lesen.') + ' Richte sie einmal unter <b>Mehr → KI-Erkennung</b> mit einem API-Schlüssel ein – das dauert zwei Minuten.</p>' +
           '<button class="btn accent wide" data-a="ai-setup">' + ic('wand', 18) + 'Jetzt einrichten</button>');
       case 'sort':
-        return sheetWrap('Sortieren', '<h2 class="sheet-t">Sortieren</h2>' + Object.keys(SORTS).map(function (k) {
+        return sheetWrap('Sortieren', '<h2 class="sheet-t">Ansicht</h2>' + layoutSeg() + '<h2 class="sheet-t" style="margin-top:18px">Sortieren</h2>' + Object.keys(SORTS).map(function (k) {
           return '<button class="opt" data-a="sort-set" data-s="' + k + '"><span class="grow"><strong>' + SORTS[k] + '</strong></span>' + (S.prefs.sort === k ? '<span class="chk-ic">' + ic('check', 20) + '</span>' : '') + '</button>';
         }).join(''));
       case 'rmore':
@@ -3113,18 +3244,22 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
           '<button class="opt" data-a="dup"><span class="opt-ic">' + ic('copy') + '</span><span class="grow"><strong>Duplizieren</strong><small>Als Vorlage für eine Variante</small></span></button>' +
           '<button class="opt danger" data-a="delete"><span class="opt-ic">' + ic('trash') + '</span><span class="grow"><strong>Löschen</strong></span></button>');
       case 'folder': {
-        var ex = s.id ? folderById(s.id) : null;
-        return sheetWrap('Ordner', '<h2 class="sheet-t">' + (ex ? 'Ordner bearbeiten' : 'Neuer Ordner') + '</h2>' +
+        var ex = s.id ? folderById(s.id) : null, block = ex ? [ex.id].concat(descendantIds(ex.id)) : [];
+        var pc = function (id, label) { return '<button class="fchip' + ((s.parent || '') === id ? ' on' : '') + '" data-a="fparent" data-p="' + esc(id) + '" aria-pressed="' + ((s.parent || '') === id) + '">' + label + '</button>'; };
+        var places = folderTree().filter(function (t) { return block.indexOf(t.f.id) === -1; });
+        return sheetWrap('Ordner', '<h2 class="sheet-t">' + (ex ? 'Ordner bearbeiten' : s.parent && folderById(s.parent) ? 'Neuer Unterordner' : 'Neuer Ordner') + '</h2>' +
           field('Name', '<input data-bind="fname" value="' + esc(s.name) + '" placeholder="z. B. Meal Prep" autocomplete="off" enterkeyhint="done">') +
+          (places.length ? '<span class="lbl">Liegt in</span><div class="sel-chips" style="margin-bottom:14px">' + pc('', 'Oberste Ebene') +
+            places.map(function (t) { return pc(t.f.id, esc(t.f.emoji) + ' ' + esc(folderLabel(t.f))); }).join('') + '</div>' : '') +
           '<span class="lbl">Symbol</span><div class="emojis">' + EMOJIS.map(function (e) { return '<button class="' + (s.emoji === e ? 'on' : '') + '" data-a="emoji" data-e="' + e + '" aria-label="Symbol ' + e + '">' + e + '</button>'; }).join('') + '</div>' +
           '<button class="btn accent wide" data-a="folder-save">' + ic('check', 18) + (ex ? 'Speichern' : 'Ordner anlegen') + '</button>' +
           (ex ? '<div class="btn-row"><button class="btn danger" data-a="folder-del">' + ic('trash', 18) + 'Ordner löschen</button></div>' : ''));
       }
       case 'rf':
         return sheetWrap('Ordner', '<h2 class="sheet-t">In Ordner legen</h2><p class="sheet-sub">' + esc(r.title) + '</p>' +
-          (S.folders.length ? S.folders.map(function (f) {
-            var on = r.folders.indexOf(f.id) > -1;
-            return '<button class="opt chk' + (on ? ' on' : '') + '" data-a="rf-toggle" data-f="' + esc(f.id) + '" aria-pressed="' + on + '"><span class="opt-ic" style="font-size:20px">' + esc(f.emoji) + '</span><span class="grow"><strong>' + esc(f.name) + '</strong></span><span class="box">' + (on ? ic('check', 14) : '') + '</span></button>';
+          (S.folders.length ? folderTree().map(function (t) {
+            var f = t.f, on = r.folders.indexOf(f.id) > -1;
+            return '<button class="opt chk' + (on ? ' on' : '') + (t.d ? ' indent-' + Math.min(t.d, 3) : '') + '" style="' + (t.d ? 'width:auto' : '') + '" data-a="rf-toggle" data-f="' + esc(f.id) + '" aria-pressed="' + on + '"><span class="opt-ic" style="font-size:20px">' + esc(f.emoji) + '</span><span class="grow"><strong>' + esc(f.name) + '</strong></span><span class="box">' + (on ? ic('check', 14) : '') + '</span></button>';
           }).join('') : '<p class="muted">Noch keine Ordner – leg gleich einen an.</p>') +
           '<button class="btn ghost wide" data-a="folder-new" data-for="rf">' + ic('plus', 18) + 'Neuer Ordner</button>');
       case 'planr': {
@@ -3160,9 +3295,10 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     }
     return '';
   }
-  function openFolderSheet(id, after) {
+  function openFolderSheet(id, after, inId) {
     var f = id ? folderById(id) : null;
-    S.sheet = { type: 'folder', id: f ? f.id : null, name: f ? f.name : '', emoji: f ? f.emoji : '📁', after: after || null };
+    var par = f ? parentOf(f) : inId != null ? inId : (explorer() && S.view === 'recipes' && folderById(S.folder) ? S.folder : '');
+    S.sheet = { type: 'folder', id: f ? f.id : null, name: f ? f.name : '', emoji: f ? f.emoji : '📁', parent: par || '', after: after || null };
     render();
     if (!f) focusLater('[data-bind="fname"]');
   }
@@ -3301,7 +3437,8 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
           if (found === -1) { S.recipes.push(r); added++; }
           else if (r.updatedAt > S.recipes[found].updatedAt) { S.recipes[found] = r; updated++; }
         });
-        (data.folders || []).forEach(function (f) { if (f && f.id && f.name && !folderById(f.id)) S.folders.push({ id: f.id, name: f.name, emoji: f.emoji || '📁' }); });
+        (data.folders || []).forEach(function (f) { if (f && f.id && f.name && !folderById(f.id)) S.folders.push({ id: f.id, name: f.name, emoji: f.emoji || '📁', parent: f.parent || '' }); });
+        fixFolderParents();
         if (data.plan && typeof data.plan === 'object') Object.keys(data.plan).forEach(function (k) {
           var have = (S.plan[k] || []).map(function (x) { return x.id; });
           (data.plan[k] || []).forEach(function (x) { if (x && x.id && have.indexOf(x.id) === -1) (S.plan[k] = S.plan[k] || []).push(x); });
@@ -3348,7 +3485,10 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
       case 'back': back(); break;
       case 'tab-go': {
         var v = el.getAttribute('data-v');
-        if (S.view === v) { window.scrollTo({ top: 0, behavior: 'smooth' }); if (v === 'recipes' && (S.folder !== 'all' || S.query)) { S.folder = 'all'; S.query = ''; render(); } }
+        if (S.view === v) {
+          if (v === 'recipes' && (S.folder !== 'all' || S.query)) nav('recipes', { folder: 'all', query: '' }, false);
+          else window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         else nav(v, {}, false);
         break;
       }
@@ -3368,21 +3508,36 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
       case 'draft-del': clearDraft(); render(); toast('Entwurf verworfen'); break;
       case 'open': nav('detail', { id: el.getAttribute('data-id'), dtab: 'ing' }, true); break;
       case 'folder': S.folder = el.getAttribute('data-f'); rerender(); break;
+      case 'xf': nav('recipes', { folder: el.getAttribute('data-f'), query: '' }, true); break;
+      case 'xf-up': {
+        var cur = folderById(S.folder);
+        if (depth > 0) history.back();
+        else nav('recipes', { folder: (cur && parentOf(cur)) || 'all' }, false);
+        break;
+      }
+      case 'layout-set': {
+        S.prefs.layout = el.getAttribute('data-l') === 'explorer' ? 'explorer' : 'chips';
+        savePrefs(); S.folder = 'all'; S.query = ''; S.sheet = null; render();
+        toast(explorer() ? 'Ordner-Ansicht wie im Explorer' : 'Ansicht mit Filterleiste');
+        break;
+      }
+      case 'fparent': S.sheet.parent = el.getAttribute('data-p'); render(); break;
       case 'query-clear': S.query = ''; render(); break;
       case 'sort-open': S.sheet = { type: 'sort' }; render(); break;
       case 'sort-set': S.prefs.sort = el.getAttribute('data-s'); savePrefs(); S.sheet = null; render(); break;
 
       // Ordner
-      case 'folder-new': openFolderSheet(null, el.getAttribute('data-for') || null); break;
+      case 'folder-new': openFolderSheet(null, el.getAttribute('data-for') || null, el.getAttribute('data-in')); break;
       case 'folder-edit': openFolderSheet(el.getAttribute('data-f')); break;
       case 'emoji': S.sheet.emoji = el.getAttribute('data-e'); render(); break;
       case 'folder-save': {
         var s = S.sheet, name = trim(s.name);
         if (!name) { toast('Gib dem Ordner einen Namen.'); focusLater('[data-bind="fname"]'); break; }
         var ex = s.id ? folderById(s.id) : null;
-        if (ex) { ex.name = name; ex.emoji = s.emoji; }
+        var np = s.parent && folderById(s.parent) && !(ex && (s.parent === ex.id || descendantIds(ex.id).indexOf(s.parent) > -1)) ? s.parent : '';
+        if (ex) { ex.name = name; ex.emoji = s.emoji; ex.parent = np; }
         else {
-          ex = { id: uid(), name: name, emoji: s.emoji };
+          ex = { id: uid(), name: name, emoji: s.emoji, parent: np };
           S.folders.push(ex);
           if (s.after === 'form' && S.form) S.form.folders.push(ex.id);
           if (s.after === 'rf' && r) { r.folders.push(ex.id); save(); }
@@ -3395,10 +3550,13 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
       }
       case 'folder-del': {
         var fd = folderById(S.sheet.id);
-        if (!fd || !window.confirm('Ordner „' + fd.name + '“ löschen? Die Rezepte bleiben erhalten.')) break;
+        var kids = fd ? childFolders(fd.id) : [];
+        if (!fd || !window.confirm('Ordner „' + fd.name + '“ löschen? Die Rezepte bleiben erhalten.' + (kids.length ? ' Die ' + plural(kids.length, 'Unterordner', 'Unterordner') + ' rutschen eine Ebene nach oben.' : ''))) break;
+        var up = parentOf(fd);
+        kids.forEach(function (k) { k.parent = up; });
         S.folders = S.folders.filter(function (x) { return x !== fd; });
         S.recipes.forEach(function (x) { x.folders = x.folders.filter(function (id) { return id !== fd.id; }); });
-        if (S.folder === fd.id) S.folder = 'all';
+        if (S.folder === fd.id) S.folder = up || 'all';
         saveFolders(); save(); S.sheet = null; rerender(); toast('Ordner gelöscht');
         break;
       }
@@ -3638,8 +3796,8 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
       }
 
       // Mehr
-      case 'discover': nav('discover', {}, true); break;
-      case 'discover-q': S.disc = { q: S.query, results: null }; nav('discover', {}, true); runDiscover(S.query); break;
+      case 'discover': nav('discover', {}, false); break;
+      case 'discover-q': S.disc = { q: S.query, results: null }; nav('discover', {}, false); runDiscover(S.query); break;
       case 'disc-chip': S.disc = { q: el.getAttribute('data-q'), results: S.disc && S.disc.results }; runDiscover(S.disc.q); rerender(); break;
       case 'disc-go': runDiscover(S.disc && S.disc.q); break;
       case 'disc-import': { var dr2 = S.disc && S.disc.results && S.disc.results[+el.getAttribute('data-i')]; if (dr2) runImportUrl(dr2.url, +el.getAttribute('data-i')); break; }
@@ -3695,7 +3853,8 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     }
     if (b === 'query') {
       S.query = t.value;
-      document.getElementById('grid').innerHTML = gridHtml();
+      var gEl = document.getElementById('grid');
+      if (gEl) gEl.innerHTML = explorer() && S.folder === 'all' ? explorerRoot() : gridHtml();
     }
     if (b === 'importText') S.importText = t.value;
     if (b === 'extraText') S.extraText = t.value;
