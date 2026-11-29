@@ -624,21 +624,21 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     // Doppelte Angaben: metrischen Wert behalten
     s = s.replace(new RegExp(QR + '\\s*-?\\s*(?:' + US_UNIT + ')\\s*(?:\\(\\s*' + METRIC + '\\s*\\)|\\/\\s*' + METRIC + ')', 'gi'),
       function (m, q, a, b) { return normMetric(a || b); });
-    s = s.replace(new RegExp(METRIC + '\\s*(?:\\(\\s*' + QR + '\\s*-?\\s*(?:' + US_UNIT + ')\\s*\\)|\\/\\s*' + QR + '\\s*-?\\s*(?:' + US_UNIT + ')(?![a-z]))', 'gi'),
+    s = s.replace(new RegExp(METRIC + '\\s*(?:\\(\\s*' + QR + '\\s*-?\\s*(?:' + US_UNIT + ')\\s*\\)|\\/\\s*' + QR + '\\s*-?\\s*(?:' + US_UNIT + ')(?![a-zäöüß]))', 'gi'),
       function (m, a) { return normMetric(a); });
-    s = s.replace(/(\d{2,3})\s*[°º˚]?\s*F(?![a-z])\s*(?:\(\s*(\d{2,3})\s*[°º˚]?\s*C\s*\)|\/\s*(\d{2,3})\s*[°º˚]?\s*C(?![a-z]))/gi,
+    s = s.replace(/(\d{2,3})\s*[°º˚]?\s*F(?![a-zäöüß])\s*(?:\(\s*(\d{2,3})\s*[°º˚]?\s*C\s*\)|\/\s*(\d{2,3})\s*[°º˚]?\s*C(?![a-zäöüß]))/gi,
       function (m, f, c1, c2) { return (c1 || c2) + ' °C'; });
-    s = s.replace(/(\d{2,3})\s*[°º˚]?\s*C(?![a-z])\s*(?:\(\s*\d{2,3}\s*[°º˚]?\s*F\s*\)|\/\s*\d{2,3}\s*[°º˚]?\s*F(?![a-z]))/gi,
+    s = s.replace(/(\d{2,3})\s*[°º˚]?\s*C(?![a-zäöüß])\s*(?:\(\s*\d{2,3}\s*[°º˚]?\s*F\s*\)|\/\s*\d{2,3}\s*[°º˚]?\s*F(?![a-zäöüß]))/gi,
       function (m, c) { return c + ' °C'; });
 
     // Fahrenheit → Celsius
-    s = s.replace(/(\d{2,3})\s*(?:[°º˚]\s*F|(?:degrees?|deg\.?|grad)\s*(?:F|fahrenheit)|F|fahrenheit)(?![a-z])/gi, function (m, f) {
+    s = s.replace(/(\d{2,3})\s*(?:[°º˚]\s*F|(?:degrees?|deg\.?|grad)\s*(?:F|fahrenheit)|F|fahrenheit)(?![a-zäöüß])/gi, function (m, f) {
       var v = +f;
       var explicit = /[°º˚]|deg|grad|fahrenheit/i.test(m);
       if (!explicit && v < 200) return m;
       return roundTo((v - 32) * 5 / 9, 5) + ' °C';
     });
-    s = s.replace(/(\d{3})\s*(?:degrees?)(?!\s*(?:c|celsius|f|fahrenheit)(?![a-z]))/gi, function (m, f) {
+    s = s.replace(/(\d{3})\s*(?:degrees?)(?!\s*(?:c|celsius|f|fahrenheit)(?![a-zäöüß]))/gi, function (m, f) {
       var v = +f;
       return v >= 300 && v <= 550 ? roundTo((v - 32) * 5 / 9, 5) + ' °C' : m;
     });
@@ -740,6 +740,12 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
   var SMALL_NUM = new RegExp('^(?:[1-9]|1\\d|20|[' + FC + ']|\\d\\s?[' + FC + ']|\\d+\\/\\d+|\\d+[.,]5)$');
   function isQtyOnly(l) { var t = stripLead(l).trim(); return QTY_ONLY.test(t) || SMALL_NUM.test(t); }
 
+  function trimFluff(l) {
+    var m = FLUFF.exec(l);
+    if (!m || m.index < 3) return l;
+    var pre = l.slice(0, m.index).replace(new RegExp('(?:[\\s|:,–—-]|' + EMOJI + ')+$', 'u'), '').trim();
+    return pre && (wordCount(pre) >= 2 || headerType(pre)) && !FLUFF.test(pre) ? pre : l;
+  }
   function isJunk(l) {
     if (isQtyOnly(l)) return false;
     if (UI_NOISE.test(l.replace(/[\s.…]+$/, '').trim())) return true;
@@ -753,7 +759,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
   }
 
   var HEAD_WORDS_ING = '(?:zutaten(?:liste)?|ingredients?(?: list)?|einkaufsliste|shopping list)';
-  var HEAD_WORDS_ING_WEAK = '(?:you(?:\'ll| will)? need|what you(?:\'ll)? need|du brauchst|ihr braucht|was du brauchst)';
+  var HEAD_WORDS_ING_WEAK = '(?:you(?:\'ll| will)? need|what you(?:\'ll)? need|du brauchst|ihr braucht|was du brauchst|(?:das |dafür |hierfür )?brauchst du|(?:das |dafür )?braucht ihr|(?:dafür )?benötigst du|das brauchst du|einkauf)';
   var HEAD_WORDS_STEP = '(?:zubereitung(?:sschritte)?|anleitung|so geht\'?s|so wird\'?s gemacht|schritte|instructions?|directions?|method|steps|preparation)';
   var HEAD_WORDS_STEP_WEAK = '(?:how to make(?: it)?|how to)';
   var HEAD_WORDS_NOTES = '(?:notes?|notizen|anmerkungen?|hinweise?|tipps?(?: & tricks| und tricks)?|tips?(?: & tricks| and tricks)?|chef\'?s notes?|recipe notes?)';
@@ -779,6 +785,8 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
       if (before.trim() && /^[\s•·-]*[A-Za-zÄÖÜäöüß-]+(?:\s+[A-Za-zÄÖÜäöüß-]+){0,2}\s*$/.test(before) && !after.trim()) return m;
       return pre + '\n' + head + '\n';
     });
+    // "Für 2 Personen brauchst du: 1 Zucchini, …" → eigene Zutaten-Überschrift
+    text = text.replace(/[ \t]*(?:(?:das |dafür |hierfür )?brauchst du|du brauchst|benötigst du|braucht ihr|you(?:'ll| will)? need)\s*:[ \t]*/gi, '\nZutaten:\n');
     // Keycap-Nummern 1️⃣ 2️⃣ …
     text = text.replace(/[ \t]*(\d️?⃣)/g, '\n$1');
     // "Step 1:" / "Schritt 1:"
@@ -966,7 +974,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     text = text.replace(/\*\*|__/g, '').replace(/^#{1,6}\s+/gm, '').replace(/^\s*[-*]\s+(?=\S)/gm, '• ');
     text = text.split('\n').map(unmark).join('\n');
     text = explode(text);
-    var lines = text.split('\n').map(tidy).filter(function (l) { return l && !isJunk(l); });
+    var lines = text.split('\n').map(tidy).map(trimFluff).filter(function (l) { return l && !isJunk(l); });
 
     lines = lines.filter(function (l, i, a) {
       var h = headerType(l), prev = i > 0 && headerType(a[i - 1]), next = i + 1 < a.length && headerType(a[i + 1]);
@@ -998,6 +1006,16 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
 
     var GROUP = /^(?:for (?:the )?|für (?:den |die |das )?)[\p{L} '&-]{2,40}$/iu;
     var isGroup = function (l) { var t = stripLead(l).trim(); return (GROUP.test(t) && wordCount(t) <= 6) || (/:\s*$/.test(t) && wordCount(t) <= 6 && !/\d/.test(t)); };
+    ing = ing.reduce(function (acc, l) {
+      if (/:\s*$/.test(l) || l.indexOf(',') < 0) { acc.push(l); return acc; }
+      var cut = l.match(/^(.*?\S)\.\s+([A-ZÄÖÜ][^]*)$/), body = cut && /,/.test(cut[1]) ? cut[1] : l;
+      var parts = body.split(/\s*,\s*|\s+(?:und|and)\s+(?=\d)/).map(function (x) { return x.trim(); }).filter(Boolean);
+      var listy = parts.length >= 3 && parts.filter(function (x) { return wordCount(x) <= 5; }).length >= parts.length - 1 && parts.filter(function (x) { return /^[\d½¼¾⅓]/.test(x) || isQtyLine(x); }).length >= 2;
+      if (!listy) { acc.push(l); return acc; }
+      parts.forEach(function (x) { acc.push(x.replace(/[.;]+$/, '')); });
+      if (cut && body === cut[1]) steps.unshift.apply(steps, splitSentences(cut[2]));
+      return acc;
+    }, []);
     ing = mergeQtyLines(ing);
     // Schritt-Nummern in eigenen Zeilen ("Step 1", "2") weglassen
     steps = steps.filter(function (l) { return !/^(?:step|schritt)?\s*\d{1,2}\s*[.):]?$/i.test(stripLead(l).trim()); });
@@ -1990,6 +2008,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     var dr = loadDraft();
     return (showHint ? '<div class="hint">' + ic('share', 20) + '<span>Tippe in Safari auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>. Öffne die App danach immer über das Symbol – Safari und App speichern Rezepte getrennt.</span><button class="x" data-a="dismiss-hint" aria-label="Hinweis schließen">' + ic('x', 18) + '</button></div>' : '') +
       (dr ? '<div class="draft">' + ic('pencil', 20) + '<span><b>Unfertiges Rezept</b><small>' + esc(trim(dr.title) || 'Ohne Titel') + '</small></span><button class="go" data-a="draft-go">Weiter</button><button class="x" data-a="draft-del" aria-label="Entwurf verwerfen">' + ic('x', 18) + '</button></div>' : '') +
+      (S.inboxFailed && S.inboxFailed.length ? '<div class="draft">' + ic('info', 20) + '<span><b>' + plural(S.inboxFailed.length, 'geteilter Link', 'geteilte Links') + ' nicht lesbar</b><small>' + esc(S.inboxFailed[0].slice(0, 60)) + '</small></span><button class="go" data-a="inbox-retry">Ansehen</button><button class="x" data-a="inbox-dismiss" aria-label="Ausblenden">' + ic('x', 18) + '</button></div>' : '') +
       (backupDue() ? '<div class="draft">' + ic('download', 20) + '<span><b>Zeit für ein Backup</b><small>' + (S.prefs.lastBackup ? 'Letztes Backup vor ' + backupDue() + ' Tagen' : 'Deine Rezepte liegen nur auf diesem Gerät') + '</small></span><button class="go" data-a="export">Sichern</button><button class="x" data-a="backup-later" aria-label="Später erinnern">' + ic('x', 18) + '</button></div>' : '') +
       '<button class="paste-cta" data-a="paste">' + ic('clipboard', 24) + '<span><strong>Geteiltes Rezept einfügen</strong><small>Nach Aktionstaste, Kurzbefehl oder Kopieren</small></span></button>';
   }
@@ -2775,7 +2794,8 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
         '<li>Aktion <b>Mitteilung anzeigen</b>' + kw('Mitteilung') + ' – „Rezept kopiert“.</li>' +
         '<li>Kommt beim ersten Mal die Meldung, dass Skripts nicht erlaubt sind: iPhone-Einstellungen → <b>Apps</b> → <b>Kurzbefehle</b> → <b>Erweitert</b> → Skripts ausführen erlauben. Fragt der Kurzbefehl, ob er auf die Webseite zugreifen darf: <b>Immer erlauben</b>.</li>' +
       '</ol><p><b>Benutzen:</b> Seite in <b>Safari</b> öffnen (bei Osta: Rezept teilen → Link kopieren → in Safari einfügen) → warten, bis das Rezept zu sehen ist → <b>Teilen</b> → <b>Rezept aus Webseite</b> → in der App <b>Geteiltes Rezept einfügen</b>.</p></details>' +
-      '<details open><summary>TikTok &amp; Instagram – ohne Kurzbefehl</summary>' +
+      inboxPanel() +
+      '<details><summary>TikTok &amp; Instagram – ohne Kurzbefehl</summary>' +
         '<p style="margin-top:10px">Am schnellsten: Link kopieren, App öffnen, einfügen. Die App holt die Beschreibung samt Foto selbst.</p><ol class="guide">' +
         '<li>Im Video auf <b>Teilen</b> (Pfeil) → <b>Link kopieren</b>.</li>' +
         '<li>Karim’s Rezepte öffnen → <b>Geteiltes Rezept einfügen</b>.</li>' +
@@ -3569,6 +3589,123 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
         nav('import', { importText: url, importHint: 'Die Beschreibung von ' + kind + ' konnte gerade nicht geladen werden. Probier es gleich nochmal – oder klapp den Text auf und nutz die Aktionstaste („Rezept vom Bildschirm“).' }, S.view !== 'import');
       });
   }
+  // ---------- Webseiten über r.jina.ai: Rezeptdaten (JSON-LD) auslesen, ganz ohne KI ----------
+  function recipeTextFromHtml(h, url) {
+    var doc = new DOMParser().parseFromString(h, 'text/html');
+    var find = function (o) {
+      if (!o || typeof o !== 'object') return null;
+      if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) { var x = find(o[i]); if (x) return x; } return null; }
+      var t = o['@type'];
+      if (t === 'Recipe' || (Array.isArray(t) && t.indexOf('Recipe') > -1)) return o;
+      return find(o['@graph']) || (o.mainEntity ? find(o.mainEntity) : null);
+    };
+    var stepsOf = function (s, a) {
+      if (!s) return a;
+      if (typeof s === 'string') { a.push(s); return a; }
+      if (Array.isArray(s)) { s.forEach(function (x) { stepsOf(x, a); }); return a; }
+      if (s.itemListElement) { if (s.name) a.push(s.name + ':'); return stepsOf(s.itemListElement, a); }
+      if (s.text) a.push(s.text);
+      return a;
+    };
+    var mins = function (d) { var m = /PT(?:(\d+)H)?(?:(\d+)M)?/.exec(d || ''); return m ? (+(m[1] || 0)) * 60 + (+(m[2] || 0)) : 0; };
+    var pic = function (v) { if (!v) return ''; if (Array.isArray(v)) return pic(v[0]); if (typeof v === 'object') return pic(v.url || v.contentUrl); return /^https?:/.test(v) ? v : ''; };
+    var scripts = doc.querySelectorAll('script[type="application/ld+json"]');
+    for (var i = 0; i < scripts.length; i++) {
+      var r = null;
+      try { r = find(JSON.parse(scripts[i].textContent)); } catch (e) {}
+      if (!r) continue;
+      var y = (String([].concat(r.recipeYield || '')[0]).match(/\d+/) || [''])[0], z = mins(r.totalTime) || mins(r.cookTime) + mins(r.prepTime);
+      var plain = function (t) { return new DOMParser().parseFromString('<p>' + String(t) + '</p>', 'text/html').body.textContent.trim(); };
+      var img = pic(r.image) || ((doc.querySelector('meta[property="og:image"]') || {}).content || '');
+      return { text: [plain(r.name || doc.title), y ? 'Portionen: ' + y : '', z ? 'Zeit: ' + z + ' Minuten' : '', 'Zutaten:'].concat((r.recipeIngredient || []).map(plain), ['Zubereitung:'], stepsOf(r.recipeInstructions, []).map(plain)).filter(Boolean).join('\n') + '\n' + url, image: img };
+    }
+    return null;
+  }
+  function webRecipe(url) {
+    return fetchText('https://r.jina.ai/' + url, { 'X-Return-Format': 'html' }).then(function (h) { return recipeTextFromHtml(h, url); });
+  }
+  function webImport(url) {
+    busy('Lese die Webseite …');
+    webRecipe(url).then(function (w) {
+      if (!w) { busy(null); if (aiOn()) runImportUrl(url); else nav('import', { importText: url, importHint: 'Auf dieser Seite stehen keine Rezeptdaten. Mit der KI-Erkennung (Mehr → KI) liest die App auch solche Seiten – oder öffne sie in Safari und nutze „Rezept aus Webseite“.' }, S.view !== 'import'); return; }
+      busy('Lade das Foto …');
+      return storeRemoteImage(w.image).then(function (img) { busy(null); startReview(w.text, { social: true, image: img, rules: true }); });
+    }).catch(function () { busy(null); if (aiOn()) runImportUrl(url); else toast('Die Seite konnte gerade nicht geladen werden.'); });
+  }
+
+  // ---------- Eingang: Rezepte direkt aus dem Teilen-Menü (Kurzbefehl → ntfy.sh → App) ----------
+  // ntfy.sh ist ein freier Nachrichten-Dienst ohne Konto. Der Kurzbefehl schickt den Link an ein geheimes Thema,
+  // die App holt ihn beim Öffnen ab (Nachrichten bleiben dort 12 Stunden).
+  function inboxTopic() {
+    if (!S.prefs.inbox) {
+      var a = new Uint8Array(15); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (x, i) { a[i] = Math.random() * 256; });
+      S.prefs.inbox = 'kr-' + Array.prototype.map.call(a, function (x) { return 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]; }).join('');
+      savePrefs();
+    }
+    return S.prefs.inbox;
+  }
+  var inboxBusy = false;
+  function checkInbox(manual) {
+    if (!S.prefs.inboxOn || inboxBusy || navigator.onLine === false) return;
+    inboxBusy = true;
+    fetchText('https://ntfy.sh/' + inboxTopic() + '/json?poll=1&since=' + encodeURIComponent(S.prefs.inboxSince || '12h'), null, 20).then(function (t) {
+      var msgs = t.split('\n').map(function (l) { try { return JSON.parse(l); } catch (e) { return null; } }).filter(function (m) { return m && m.event === 'message' && m.message; });
+      if (!msgs.length) { if (manual) toast('Nichts Neues im Eingang'); return; }
+      S.prefs.inboxSince = msgs[msgs.length - 1].id; savePrefs();
+      var done = [], failed = [], chain = Promise.resolve();
+      msgs.forEach(function (m) { chain = chain.then(function () { return importHeadless(m.message).then(function (r) { if (r) done.push(r); else failed.push(m.message); }, function () { failed.push(m.message); }); }); });
+      busy(msgs.length > 1 ? msgs.length + ' geteilte Rezepte werden übernommen …' : 'Geteiltes Rezept wird übernommen …');
+      return chain.then(function () {
+        busy(null);
+        if (failed.length) S.inboxFailed = (S.inboxFailed || []).concat(failed).slice(-10);
+        if (done.length) {
+          rerender();
+          toast(done.length === 1 ? '„' + done[0].title + '“ ist angekommen' : done.length + ' Rezepte sind angekommen', 'Ansehen', function () { nav('detail', { id: done[0].id, dtab: 'ing' }, true); });
+        } else if (failed.length) rerender();
+      });
+    }).catch(function () { if (manual) toast('Der Eingang ist gerade nicht erreichbar'); }).then(function () { inboxBusy = false; busy(null); });
+  }
+  // Ohne Oberfläche: Link oder Text → gespeichertes Rezept
+  function importHeadless(msg) {
+    var txt = String(msg || '').trim(), m = txt.match(/https?:\/\/\S+/), url = m ? m[0].replace(/[).,;!]+$/, '') : '';
+    var rest = txt.replace(/https?:\/\/\S+/g, '').trim();
+    var src;
+    if (url && SOCIAL_RE.test(url)) src = getSocial(url).then(function (sx) { return sx.caption ? sx : microlinkCaption(url).catch(function () { return sx; }); }, function () { return microlinkCaption(url); })
+      .then(function (sx) { return sx.caption && sx.caption.replace(/#\S+|@\S+/g, '').trim().length >= 20 ? { text: sx.caption + '\n' + sx.url, image: sx.image, url: sx.url } : null; });
+    else if (url && rest.length < 80) src = webRecipe(url).then(function (w) { return w ? { text: w.text, image: w.image, url: url } : null; }, function () { return null; })
+      .then(function (w) { return w || (aiOn() ? importFromUrl(url).then(function (a) { return a.ingredients.length ? { ai: a, url: url } : null; }) : null); });
+    else src = Promise.resolve(txt.length > 30 ? { text: txt, url: url } : null);
+    return src.then(function (x) {
+      if (!x) return null;
+      var make = function (a, img) {
+        if (!a || (!a.ingredients.length && !a.steps.length)) return null;
+        var now = Date.now(), r = normalize({ id: uid(), title: a.title || 'Neues Rezept', servings: a.servings || '', minutes: a.minutes || '', source: x.url || a.source || '', notes: a.notes || '', image: img || '', folders: [],
+          ingredients: a.ingredients, steps: a.steps, createdAt: now, updatedAt: now });
+        S.recipes.push(r); save();
+        return r;
+      };
+      return storeRemoteImage(x.image).then(function (img) {
+        if (x.ai) return make(x.ai, img);
+        var p = P.parse(x.text);
+        if (!aiOn() || navigator.onLine === false) return make(p, img || p.image);
+        return aiRecipe({ text: x.text }).then(function (a) { return make(a.ingredients.length ? Object.assign({}, a, { title: a.title || p.title }) : p, img || p.image); }, function () { return make(p, img || p.image); });
+      });
+    });
+  }
+  function inboxPanel() {
+    var on = !!S.prefs.inboxOn, topic = inboxTopic(), kw = function (w) { return ' <span class="kw">Suchwort: ' + w + '</span>'; };
+    return '<details' + (on ? '' : ' open') + '><summary>Direkt aus TikTok, Instagram &amp; Safari senden</summary>' +
+      '<p style="margin-top:10px">Teilen → <b>An Karim’s Rezepte</b> – fertig. Beim nächsten Öffnen ist das Rezept da (auch mehrere). Funktioniert mit TikTok, Instagram und Rezeptseiten.</p><ol class="guide">' +
+      '<li>App <b>Kurzbefehle</b> → <b>+</b> → Name <b>An Karim’s Rezepte</b>. Unten auf <b>ⓘ</b> → <b>Im Share-Sheet anzeigen</b> einschalten.</li>' +
+      '<li>Aktion <b>Inhalte von URL abrufen</b>' + kw('Inhalte von URL') + '. Als URL: <code>https://ntfy.sh/</code> ' + copyBtn('https://ntfy.sh/') + '</li>' +
+      '<li>In der Aktion auf <b>Mehr anzeigen</b> (Pfeil): <b>Methode</b> → <b>POST</b>, <b>Anfragetext</b> → <b>JSON</b>.</li>' +
+      '<li><b>Neues Feld</b> → <b>Text</b>: Schlüssel <code>topic</code>, Wert <code>' + topic + '</code> ' + copyBtn(topic) + '</li>' +
+      '<li><b>Neues Feld</b> → <b>Text</b>: Schlüssel <code>message</code>, Wert: Variable <b>Kurzbefehleingabe</b>.</li>' +
+      '<li>Aktion <b>Mitteilung anzeigen</b>' + kw('Mitteilung') + ' – „Ans Kochbuch geschickt ✓“.</li>' +
+      '<li>Unten einschalten. Benutzen: in TikTok/Instagram <b>Teilen</b> → ganz rechts <b>Mehr</b> (bzw. „Teilen über …“) → <b>An Karim’s Rezepte</b>.</li></ol>' +
+      prefTg('inboxOn', 'Eingang') + (on ? '<div class="btn-row"><button class="btn ghost small" data-a="inbox-check">Jetzt abholen</button></div>' : '') +
+      '<p class="muted" style="font-size:13px">Der Link liegt bis zum Abholen höchstens 12 Stunden bei ntfy.sh (gratis, ohne Konto) unter deinem geheimen Namen <code>' + topic + '</code>. Öffne die App also am selben Tag.</p></details>';
+  }
   function unwrapShared(text) {
     var t = String(text || '').trim();
     var start = t.indexOf('{'), end = t.lastIndexOf('}');
@@ -3605,7 +3742,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     var useAi = aiOn() && !opts.rules && (opts.ai || aiCfg().auto) && navigator.onLine !== false && content.length >= 25;
     // Nur ein Link zu einer Rezeptseite (nicht Video-Apps/Osta, die erst im Browser entstehen): KI liest die Seite
     var onlyUrl = content.length < 25 && (text.match(/https?:\/\/\S+/) || [])[0];
-    if (onlyUrl && aiOn() && !opts.rules && navigator.onLine !== false && !/tiktok|instagram|youtu|facebook|ostarecipes|osta\.app|pinterest/i.test(onlyUrl)) { runImportUrl(onlyUrl); return; }
+    if (onlyUrl && !opts.rules && navigator.onLine !== false && !/tiktok|instagram|youtu|facebook|ostarecipes|osta\.app|pinterest/i.test(onlyUrl)) { webImport(onlyUrl); return; }
     if (!useAi) { finishImport(rules, text); return; }
     busy('KI liest das Rezept …');
     aiRecipe({ text: text.replace(/^\s*(?:bild|image|foto|photo)\s*:\s*https?:\/\/\S+\s*$/gim, '') }).then(function (a) {
@@ -4224,9 +4361,13 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
       case 'pref-toggle': {
         var pk = el.getAttribute('data-k');
         S.prefs[pk] = !S.prefs[pk]; savePrefs(); rerender();
-        toast({ iosTimer: S.prefs.iosTimer ? 'Timer laufen jetzt in der iPhone-Uhr' : 'Timer laufen wieder in der App', remOn: S.prefs.remOn ? 'Knopf „An Erinnerungen“ ist in der Einkaufsliste' : 'Knopf „An Erinnerungen“ ausgeblendet' }[pk] || 'Gespeichert');
+        toast({ iosTimer: S.prefs.iosTimer ? 'Timer laufen jetzt in der iPhone-Uhr' : 'Timer laufen wieder in der App', remOn: S.prefs.remOn ? 'Knopf „An Erinnerungen“ ist in der Einkaufsliste' : 'Knopf „An Erinnerungen“ ausgeblendet', inboxOn: S.prefs.inboxOn ? 'Eingang an – geteilte Rezepte kommen beim Öffnen an' : 'Eingang aus' }[pk] || 'Gespeichert');
+        if (pk === 'inboxOn' && S.prefs.inboxOn) checkInbox(false);
         break;
       }
+      case 'inbox-check': checkInbox(true); break;
+      case 'inbox-retry': { var fl = S.inboxFailed || []; S.inboxFailed = []; if (fl[0]) startReview(fl[0]); break; }
+      case 'inbox-dismiss': S.inboxFailed = []; rerender(); break;
       case 'sc-test': runShortcut(el.getAttribute('data-n') === 'rem' ? SC_REM : SC_TIMER, el.getAttribute('data-n') === 'rem' ? 'Test aus Karim’s Rezepte' : '10'); break;
       case 'shop-rem': {
         var cr = computeShop(), sr = shopSections(cr), lines = [];
@@ -4882,6 +5023,9 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
   loadPrices();
   setTimeout(cleanupImages, 4000);
   if (syncOn()) setTimeout(function () { syncNow(false); }, 1200);
+  setTimeout(function () { checkInbox(false); }, 700);
+  setInterval(function () { if (document.visibilityState === 'visible') checkInbox(false); }, 30000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkInbox(false); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && syncOn() && Date.now() - (syncMeta().at || 0) > 45000) syncNow(false); });
   window.addEventListener('online', function () { if (syncOn()) syncSoon(1000); });
   window.addEventListener('hashchange', checkIncoming);
