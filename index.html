@@ -38,7 +38,7 @@
   --pin-bg: rgba(255,255,255,.86); --hero-fade: rgba(246,243,252,0); --tm-bg: rgba(255,255,255,.97); --busy-bg: rgba(40,28,80,.25); --scrim: rgba(25,15,50,.32); --ok: #138a4b;
   color-scheme: light;
 }
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 :root[data-theme="light"] body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--grad); z-index: 60; pointer-events: none; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; color: var(--ink); font: 16px/1.5 var(--sans); min-height: 100vh; background: radial-gradient(1200px 520px at 50% -220px, var(--glow) 0%, var(--bg) 60%) no-repeat, var(--bg); }
