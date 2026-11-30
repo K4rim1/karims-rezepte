@@ -364,7 +364,8 @@ input.t-input { font-size: 22px; font-weight: 750; letter-spacing: -.02em; paddi
 .si-offer, .si-for { font-size: 13px; color: var(--faint); overflow-wrap: anywhere; line-height: 1.4; }
 .si-for { color: var(--accent-text); opacity: .85; }
 .si-fix { position: relative; display: inline; color: var(--muted); text-decoration: underline dotted; text-decoration-color: var(--chip-line); text-underline-offset: 3px; }
-.si-fix .ic { display: inline-block; vertical-align: -2px; margin-left: 4px; color: var(--accent-text); }
+.si-fix .ic { display: inline-block; vertical-align: -2px; margin: 0 5px 0 0; color: var(--accent-text); }
+.si-fix.empty .ic { margin: 0 0 0 3px; }
 .si-fix::before { content: ''; position: absolute; inset: -8px -4px; }
 .si-fix.empty { color: var(--accent-text); text-decoration: none; font-weight: 600; }
 .chip.ghost { justify-content: center; align-items: center; gap: 3px; color: var(--accent-text); }
@@ -1518,8 +1519,10 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
       searchTerms(q, false).concat(searchTerms(q, true)).forEach(function (ts) { var k = ts.join(' '); if (!seen[k]) { seen[k] = 1; alts.push(ts); } });
     });
     if (!alts.length) return cand;
+    var flavor = /geschmack|aroma/.test(queries.join(' ').toLowerCase());
     IDX.forEach(function (p) {
       if (stores.indexOf(p.s) === -1 || !(p.price > 0) || !(p.q > 0)) return;
+      if (!flavor && /geschmack|(?<![a-zäöüß])aroma(?![a-zäöüß])/.test(p.h)) return; // „Ketchup Gewürzgurken-Geschmack“ ist keine Gurke
       if (!ready && (p.g === 'fertig' || p.g === 'tk_fertig')) return; // Fertiggerichte sind keine Zutat
       var sc = 0;
       alts.forEach(function (ts) {
@@ -1556,8 +1559,11 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     var out = {}, cand = candidates(queries, stores, true);
     Object.keys(cand).forEach(function (s) {
       var list = cand[s], top = topOf(list);
-      out[s] = list.filter(function (c) { return c.sc >= top - 0.3; }).map(function (c) { var o = offerOf(g, c.p); o.sc = c.sc; o.good = c.sc >= top - 0.12; return o; })
-        .sort(function (a, b) { return (b.good - a.good) || a.cost - b.cost; }).slice(0, n || 5);
+      var all = list.filter(function (c) { return c.sc >= top - 0.25; }).map(function (c) { var o = offerOf(g, c.p); o.sc = c.sc; o.good = c.sc >= top - 0.12; return o; })
+        .sort(function (a, b) { return (b.good - a.good) || a.cost - b.cost; });
+      // weniger passende Treffer nur, wenn es kaum gute gibt
+      var good = all.filter(function (o) { return o.good; }).length;
+      out[s] = (good >= 2 ? all.filter(function (o) { return o.good; }) : all).slice(0, n || 5);
     });
     return out;
   }
@@ -2471,7 +2477,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     'Du hilfst einer Einkaufslisten-App in Wien. Du bekommst Zutaten aus Rezepten, für die die App kein passendes Supermarktprodukt kennt.',
     'Gib für jede Zutat zurück:',
     '- key: genau der key aus der Anfrage.',
-    '- search: 1 bis 3 kurze Suchbegriffe, wie das Produkt in österreichischen Supermärkten (Billa, Spar, Hofer, Lidl) im Regal heißt. Österreichische Namen bevorzugen (Paradeiser, Topfen, Schlagobers, Faschiertes, Erdäpfel). Bei Produkten, die meist englisch heißen, auch den englischen Namen (z. B. „Cottage Cheese“, „Sriracha“). Ohne Mengen und ohne Marken, außer die Marke ist der übliche Produktname.',
+    '- search: 1 bis 3 kurze Suchbegriffe, wie das Produkt in österreichischen Supermärkten (Billa, Spar, Hofer, Lidl, Penny, dm) im Regal heißt. Österreichische Namen bevorzugen (Paradeiser, Topfen, Schlagobers, Faschiertes, Erdäpfel). Bei Produkten, die meist englisch heißen, auch den englischen Namen (z. B. „Cottage Cheese“, „Sriracha“). Ohne Mengen und ohne Marken, außer die Marke ist der übliche Produktname.',
     '- price: realistischer Preis in Euro für eine übliche Packung beim Diskonter (Hofer, Lidl) in Österreich, Stand 2026.',
     '- size und unit: Packungsgröße als Zahl und Einheit „g“, „ml“ oder „stk“.',
     'Antworte nur mit JSON: {"items": [{"key": "", "search": [], "price": 0, "size": 0, "unit": ""}]}.'
@@ -2608,7 +2614,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     var stores = storesActive();
     var mode = S.shop.mode !== 'mix' && stores.indexOf(S.shop.mode) === -1 ? 'mix' : S.shop.mode;
     var pr = S.prices && stores.length ? E.priceAll(groups, S.prices, stores, mode) : null;
-    var c = { ids: ids, groups: groups, stores: stores, mode: mode, pr: pr };
+    var c = { ids: ids, groups: groups, stores: stores, mode: mode, pr: pr, list: list };
     fillGeneric(c);
     fullTotals(c);
     return c;
@@ -2679,7 +2685,7 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
     if (g.fix && !(o && o.pinned)) sub += (sub ? ' · ' : '') + 'deine Suche „' + esc(g.fix.q) + '“';
     // Produktzeile antippen → anderes Produkt wählen bzw. die KI gezielt suchen lassen
     var fixable = !!(c.pr && idxState !== 3), subHtml = '';
-    if (fixable) subHtml = '<span class="si-offer"><span class="si-fix' + (sub ? '' : ' empty') + '" data-a="shop-fix" data-k="' + esc(g.key) + '" role="button" aria-label="Produkt für ' + esc(g.name) + ' ändern">' + (sub || 'Produkt wählen') + ic(sub ? 'pencil' : 'chev', 13) + '</span></span>';
+    if (fixable) subHtml = '<span class="si-offer"><span class="si-fix' + (sub ? '' : ' empty') + '" data-a="shop-fix" data-k="' + esc(g.key) + '" role="button" aria-label="Produkt für ' + esc(g.name) + ' ändern">' + (sub ? ic('pencil', 13) + sub : 'Produkt wählen' + ic('chev', 13)) + '</span></span>';
     else if (sub) subHtml = '<span class="si-offer">' + sub + '</span>';
     return '<li class="si' + (done ? ' done' : '') + '" data-sw="' + esc(g.key) + '"><button class="si-btn" data-a="shop-tick" data-k="' + esc(g.key) + '" aria-pressed="' + done + '">' +
       '<span class="box">' + (done ? ic('check', 14) : '') + '</span>' +
@@ -2790,7 +2796,11 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
       : row && row.est ? 'KI-Schätzung ca. ' + E.euro(row.est.cost) + ' (kein Ladenprodukt gefunden)' : 'Noch kein passendes Produkt') + '</div>';
     var res = '';
     if (idxState === 2) {
-      var hits = E.searchProducts(g, fixQueries(s), c.stores, 4), pin = g.fix && g.fix.pin, any = false;
+      // Mengen so rechnen, wie sie nach dem Ändern gelten (z. B. „3 Gurken“ = 1 Glas Essiggurken, nicht 1,2 kg)
+      var tmp = Object.assign({}, shopFixes()), fx0 = { id: '·neu', q: s.run };
+      g.sources.forEach(function (x) { var sl = E.fixSlug(x.text); if (sl) tmp[sl] = fx0; });
+      var pg = E.build(c.list, tmp).filter(function (x) { return x.key === 'f:·neu'; })[0] || g;
+      var hits = E.searchProducts(pg, fixQueries(s), c.stores, 4), pin = g.fix && g.fix.pin, any = false;
       s.hits = hits;
       res = c.stores.map(function (st) {
         var list = hits[st] || [];
@@ -2993,10 +3003,10 @@ body.cooking #dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
   function pricePanel() {
     var avail = S.prices && S.prices.stores && S.prices.stores.length ? S.prices.stores : [];
     var status = S.prices
-      ? '<p>Die Preise kommen jeden Morgen von heisse-preise.io (Billa, Spar) und direkt von hofer.at. Es sind Richtwerte – Aktionen und Filialpreise können abweichen. <a href="preise-check.txt" target="_blank" rel="noopener">Zuordnung ansehen</a></p>' +
-        '<p>Hofer zeigt online nur einen Teil des Sortiments (vor allem Milch, Fleisch, Brot, Fisch, Aktionen). Für den Rest nutzt die App den letzten bekannten Hofer-Preis und zeigt dessen Datum an. <b>Lidl</b> veröffentlicht seine normalen Preise nicht online, nur Flugblatt-Aktionen – darum fehlt Lidl. Zutaten, die die App nicht kennt, sucht sie unter allen Produkten; mit der KI-Erkennung werden fehlende Preise zusätzlich geschätzt (als „KI-Schätzung“ markiert).</p>'
+      ? '<p>Die Preise kommen jeden Morgen von heisse-preise.io (Billa, Spar) und direkt von den Websites von Hofer, Lidl, Penny und dm. Es sind Richtwerte – Aktionen und Filialpreise können abweichen. <a href="preise-check.txt" target="_blank" rel="noopener">Zuordnung ansehen</a></p>' +
+        '<p><b>Hofer</b>, <b>Lidl</b> und <b>Penny</b> zeigen online nur einen Teil ihres Sortiments (Lidl vor allem Aktionen) – was dort fehlt, steht in der Liste als „woanders“. Bei Hofer nutzt die App für den Rest den letzten bekannten Preis und zeigt dessen Datum. <b>dm</b> ist mit seinem Lebensmittel-Sortiment dabei (viel Bio, Haferflocken, Nudeln, Reis, Nüsse …). <b>Spar</b> blockiert seit Herbst automatische Abfragen – dort gelten die letzten bekannten Preise mit Datum. Zutaten, die die App nicht kennt, sucht sie unter allen Produkten; mit der KI-Erkennung werden fehlende Preise zusätzlich geschätzt (als „KI-Schätzung“ markiert). Falsch zugeordnet? In der Einkaufsliste auf die Produktzeile tippen.</p>'
       : '<p>Noch keine Preise geladen. Die Einkaufsliste funktioniert trotzdem – mit Preisen siehst du zusätzlich, wo du am günstigsten einkaufst.</p>';
-    var toggles = avail.length ? '<p style="margin:12px 0 4px">Diese Läden berücksichtigen:</p><div class="store-tg">' + avail.map(function (s) {
+    var toggles = avail.length ? '<p style="margin:12px 0 4px">Diese Läden berücksichtigen (z. B. Billa aus, wenn keiner in der Nähe ist):</p><div class="store-tg">' + avail.map(function (s) {
       var on = storeOn(s);
       return '<button class="' + (on ? '' : 'off') + '" data-a="store-toggle" data-s="' + s + '" aria-pressed="' + on + '">' + storeDot(s) + storeName(s) + ' <small>· ' + storeStand(s) + '</small></button>';
     }).join('') + '</div>' : '';

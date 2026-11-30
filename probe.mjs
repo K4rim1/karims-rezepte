@@ -7,7 +7,7 @@ console.log('stores', P.stores, 'asOf', JSON.stringify(P.asOf), 'source', P.sour
 const cnt = {}; I.p.forEach((x) => { const s = I.stores[x[0]]; cnt[s] = (cnt[s] || 0) + 1; }); console.log('Index je Laden', JSON.stringify(cnt));
 const per = {}; Object.values(P.items).forEach((offers) => { const seen = new Set(offers.map((o) => o[0])); seen.forEach((s) => { per[s] = (per[s] || 0) + 1; }); });
 console.log('Katalog-Zutaten mit Preis je Laden', JSON.stringify(per), 'von', Object.keys(P.items).length);
-for (const s of ['lidl']) { const si = I.stores.indexOf(s); console.log('lidl gruppen', JSON.stringify(I.p.filter((x) => x[0] === si).reduce((a, x) => { a[x[5]] = (a[x[5]] || 0) + 1; return a; }, {}))); }
+for (const s of ['lidl']) { const si = I.stores.indexOf(s); console.log('lidl', I.p.filter((x) => x[0] === si).length, 'gruppen', JSON.stringify(I.p.filter((x) => x[0] === si).reduce((a, x) => { a[x[5]] = (a[x[5]] || 0) + 1; return a; }, {}))); }
 for (const id of ['milch', 'butter', 'zwiebel', 'mehl', 'eier', 'haferflocken', 'reis', 'nudeln', 'hendlbrust', 'faschiertes', 'tomaten_dose', 'zucker', 'olivenoel', 'banane', 'paprika']) {
   const o = P.items[id]; if (!o) { console.log(id, '–'); continue; }
   console.log(id.padEnd(13), o.filter((x) => ['lidl', 'penny', 'dm'].includes(x[0])).map((x) => x[0] + ': ' + x[1] + ' ' + x[2] + '€/' + x[3]).join(' | ') || '(nur andere)');

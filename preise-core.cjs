@@ -253,7 +253,8 @@ function groupFrom(cats) {
   }
   return '';
 }
-const isBio = (n) => /(?<![a-zäöüß])bio(?![a-zäöüß])|dmbio/i.test(n);
+// dm führt fast nur Bio (dmBio) – darum zählt dort „dmBio“ nicht als Bio-Aufpreis-Variante
+const isBio = (n) => /(?<![a-zäöüß])bio(?![a-zäöüß])/i.test(n);
 const num = (s) => parseFloat(String(s).replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
 // Grundpreis-Text → Menge: Preis / Grundpreis × Bezugsmenge
 function fromBase(price, up, per, u) {

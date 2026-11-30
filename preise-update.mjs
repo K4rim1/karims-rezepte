@@ -60,9 +60,20 @@ async function getJson(url, tries = 5, headers = WEB) {
 }
 // Lidl: die Website listet nur einen Teil des Sortiments mit Preis (Kategorie „Essen & Trinken“)
 async function fetchLidl(today) {
-  // lidl.at antwortet nur Browsern (sonst 401) – darum eine übliche Browser-Kennung
-  const j = await getJson('https://www.lidl.at/q/api/search?assortment=AT&locale=de_AT&version=v2.0.0&category.id=10068374&fetchsize=1000&offset=0', 5, BROWSER);
-  return (j.items || []).map((x) => core.lidlItem(x && x.gridbox && x.gridbox.data, today)).filter(Boolean);
+  // lidl.at antwortet nur Browsern (sonst 401) – darum eine übliche Browser-Kennung; seitenweise wie auf der Website
+  const out = [], seen = new Set();
+  for (let off = 0, total = 1, n = 0; off < total && n < 40; off += 48, n++) {
+    const j = await getJson('https://www.lidl.at/q/api/search?assortment=AT&locale=de_AT&version=v2.0.0&category.id=10068374&fetchsize=48&offset=' + off, 5, BROWSER);
+    total = j.numFound || 0;
+    for (const x of j.items || []) {
+      const d = x && x.gridbox && x.gridbox.data, id = d && (d.productId || d.itemId || d.erpNumber);
+      if (!d || seen.has(id)) continue;
+      seen.add(id);
+      const it = core.lidlItem(d, today); if (it) out.push(it);
+    }
+    await sleep(500);
+  }
+  return out;
 }
 // Penny: öffentliche Produktliste von penny.at (gleiches System wie Billa)
 async function fetchPenny(today) {
