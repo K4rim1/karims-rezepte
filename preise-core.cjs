@@ -1,7 +1,7 @@
 // Karim’s Rezepte – Zuordnung Supermarktprodukte ↔ Zutaten (wird von preise-update.mjs benutzt)
 'use strict';
 
-const STORES = ['hofer', 'lidl', 'spar', 'billa', 'penny'];
+const STORES = ['hofer', 'lidl', 'spar', 'billa', 'penny', 'dm'];
 const DAY = 86400000;
 const BIO = /(?<![a-zäöüß])bio(?![a-zäöüß])/;
 const NOT_FOOD = /whiskas|sheba|kitekat|pedigree|frolic|vitakraft|hunde|katzen|tiernahrung|futter|gutschein|shampoo|duschgel|kosmetik|deko|autoduft|duftkerze|raumduft|reiniger|spülmittel|waschmittel|seife|lotion|creme für|zahnpasta|kaugummi|romeo|(?<![a-zäöüß])adult(?![a-zäöüß])|(?<![a-zäöüß])senior(?![a-zäöüß])|kitten|welpe/;
@@ -237,6 +237,81 @@ function hoferItem(d, today) {
   };
 }
 
-module.exports = { build, groupOf, STORES, hoferItem };
+// ---------- Lidl, Penny, dm: Website-Daten in das gemeinsame Format bringen ----------
+const MORE_GROUPS = [[/katze|hund|haustier|tiernahrung/, 'tier'], [/pflanzen|blumen|bekleidung|textil|spiele|bücher|lampen|batterie|non-food|nonfood|strumpf/, 'haushalt'],
+  [/müllsäck|gefrierbeutel|küchenroll|wc-papier|taschentüch|serviette|raumspray|kerze/, 'haushalt'], [/seife|dusch|haar|mund|zahn|haut|lippen/, 'drogerie']];
+function groupFrom(cats) {
+  const list = cats.map((c) => String(c || '').toLowerCase()).filter(Boolean);
+  for (let i = list.length - 1; i >= 0; i--) {
+    for (const [re, g] of MORE_GROUPS) if (re.test(list[i])) return g;
+    for (const [re, g] of HOFER_GROUPS) if (re.test(list[i])) return g;
+  }
+  return '';
+}
+const isBio = (n) => /(?<![a-zäöüß])bio(?![a-zäöüß])/i.test(n);
+const num = (s) => parseFloat(String(s).replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+// Grundpreis-Text → Menge: Preis / Grundpreis × Bezugsmenge
+function fromBase(price, up, per, u) {
+  const t = HOFER_UNIT[String(u || '').toLowerCase()];
+  if (!t || !(up > 0) || !(price > 0)) return null;
+  return { unit: t[0], quantity: Math.round(price / up * (per > 0 ? per : 1) * t[1] * 10) / 10 };
+}
+function lidlItem(d, today) {
+  const pr = d && d.price;
+  const price = pr && +pr.price;
+  if (!(price > 0) || !d.fullTitle) return null;
+  const name = String(d.fullTitle).replace(/\s+/g, ' ').trim();
+  let size = null;
+  // "1 kg = 11.16", "1 l = 1.29", "1 kg = 13.72/11.96"
+  const bt = String((pr.basePrice && pr.basePrice.text) || '').toLowerCase().replace(',', '.');
+  let m = bt.match(/(\d+(?:\.\d+)?)?\s*(kg|g|l|ml|stk|stück)\s*=\s*(\d+(?:\.\d+)?)/);
+  if (m) size = fromBase(price, +m[3], m[1] ? +m[1] : 1, m[2]);
+  if (!size) {
+    const desc = String((d.keyfacts && d.keyfacts.description) || '').replace(/<[^>]+>/g, ' ').toLowerCase();
+    m = desc.match(/(\d+(?:[.,]\d+)?)\s*-?\s*(kg|g|ml|l)(?![a-zäöüß])/);
+    if (m) { const t = HOFER_UNIT[m[2]]; size = { unit: t[0], quantity: num(m[1]) * t[1] }; }
+  }
+  const cats = String((d.keyfacts && d.keyfacts.wonCategoryPrimary) || d.wonCategoryPrimary || '').split('/');
+  return { store: 'lidl', name, price, unit: size ? size.unit : undefined, quantity: size ? size.quantity : undefined, group: groupFrom(cats), category: cats.join(' / '), bio: isBio(name), priceHistory: [{ date: today, price }] };
+}
+const PENNY_UNIT = { kg: ['g', 1000], g: ['g', 1], gr: ['g', 1], dag: ['g', 10], l: ['ml', 1000], lt: ['ml', 1000], ml: ['ml', 1], cl: ['ml', 10],
+  st: ['stk', 1], stk: ['stk', 1], pk: ['stk', 1], pa: ['stk', 1], bd: ['stk', 1], tb: ['stk', 1], rl: ['stk', 1], bt: ['stk', 1], ds: ['stk', 1], fl: ['stk', 1], be: ['stk', 1] };
+function pennyItem(d, today) {
+  const pr = d && d.price;
+  const cents = pr && pr.regular && pr.regular.value;
+  const price = cents > 0 ? cents / 100 : 0;
+  if (!(price > 0) || !d.name || d.published === false) return null;
+  const brand = d.brand && d.brand.name ? String(d.brand.name).trim() : '';
+  const base = String(d.name).replace(/\s+/g, ' ').trim();
+  const name = (brand && base.toLowerCase().indexOf(brand.toLowerCase()) === -1 ? brand + ' ' : '') + base + (d.descriptionShort ? ' ' + String(d.descriptionShort).trim() : '');
+  let unit, quantity;
+  const u = PENNY_UNIT[String(d.volumeLabelKey || '').toLowerCase()], amt = num(d.amount);
+  if (u && amt > 0) { unit = u[0]; quantity = amt * u[1]; }
+  // Gewichtsartikel bzw. ohne Menge: über den Grundpreis (Cent je kg/l)
+  if ((!quantity || d.weightArticle) && pr.regular.perStandardizedQuantity > 0) {
+    const s = fromBase(price, pr.regular.perStandardizedQuantity / 100, num(pr.basePriceFactor) || 1, pr.baseUnitShort);
+    if (s) { unit = s.unit; quantity = s.quantity; }
+  }
+  const cats = [].concat(...(d.parentCategories || []).slice(0, 1).map((p) => (p || []).map((c) => c && c.name))).concat([d.category]);
+  return { store: 'penny', name, price, unit, quantity, group: groupFrom(cats), category: cats.filter(Boolean).join(' / '), bio: isBio(name), priceHistory: [{ date: today, price }] };
+}
+function dmItem(d, today) {
+  const t = d && d.tileData;
+  const pv = t && t.price && t.price.price && t.price.price.current && t.price.price.current.value;
+  const price = pv ? num(String(pv).replace(/[^\d.,]/g, '')) : 0;
+  if (!(price > 0) || !d.title) return null;
+  const brand = String(d.brandName || '').trim();
+  const title = String(d.title).replace(/(\d)\s(\d{3})(?!\d)/g, '$1$2').replace(/\s+/g, ' ').trim();
+  const name = (brand && title.toLowerCase().indexOf(brand.toLowerCase()) === -1 ? brand + ' ' : '') + title;
+  let size = null;
+  // "1 l (2,95 € je 1 l)", "500 g (0,59 € je 100 g)"
+  const info = String(((t.price.tileInfos || [])[0]) || '').replace(/(\d)\s(\d{3})(?!\d)/g, '$1$2');
+  const m = info.match(/\(\s*([\d.,]+)\s*€\s*je\s*([\d.,]*)\s*(kg|g|l|ml|stück|stk|st)\b/i);
+  if (m) size = fromBase(price, num(m[1]), m[2] ? num(m[2]) : 1, m[3] === 'st' ? 'stk' : m[3]);
+  const cats = (t.trackingData && t.trackingData.categories) || [];
+  return { store: 'dm', name, price, unit: size ? size.unit : undefined, quantity: size ? size.quantity : undefined, group: groupFrom(cats), category: cats.join(' / '), bio: isBio(name), priceHistory: [{ date: today, price }] };
+}
+
+module.exports = { build, groupOf, STORES, hoferItem, lidlItem, pennyItem, dmItem };
 
 
