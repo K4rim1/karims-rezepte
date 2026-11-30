@@ -1,6 +1,6 @@
 // Karim’s Rezepte – tägliches Preis-Update (läuft in GitHub Actions, siehe .github/workflows/kochbuch.yml)
 // Holt die aktuellen Supermarktpreise von heisse-preise.io (Open-Source-Projekt von Mario Zechner)
-// und – weil Hofer dort veraltet ist – das Hofer-Sortiment direkt von hofer.at,
+// und – weil Hofer, Lidl, Penny und dm dort veraltet sind – deren Sortiment direkt von den Websites,
 // sucht für jede Zutat die günstigsten passenden Produkte je Laden (Logik in preise-core.cjs)
 // und schreibt preise.json (für die App), produkte.json (Suche für unbekannte Zutaten)
 // und preise-check.txt (zum Nachprüfen).
@@ -47,6 +47,56 @@ async function fetchHofer(today) {
   return out;
 }
 
+const WEB = { 'user-agent': 'Mozilla/5.0 (compatible; karims-rezepte-preise/1.0; privat, 1x täglich)', 'accept-language': 'de-AT,de;q=0.9', accept: 'application/json' };
+const BROWSER = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', 'accept-language': 'de-AT,de;q=0.9', accept: 'application/json, text/plain, */*' };
+async function getJson(url, tries = 5, headers = WEB) {
+  let wait = 3000;
+  for (let i = 0; ; i++) {
+    const res = await fetch(url, { headers });
+    if (res.status === 429 && i < tries) { await sleep(wait); wait *= 2; continue; } // dm drosselt schnell
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+}
+// Lidl: die Website listet nur einen Teil des Sortiments mit Preis (Kategorie „Essen & Trinken“)
+async function fetchLidl(today) {
+  // lidl.at antwortet nur Browsern (sonst 401) – darum eine übliche Browser-Kennung; seitenweise wie auf der Website
+  const out = [], seen = new Set();
+  for (let off = 0, total = 1, n = 0; off < total && n < 40; off += 48, n++) {
+    const j = await getJson('https://www.lidl.at/q/api/search?assortment=AT&locale=de_AT&version=v2.0.0&category.id=10068374&fetchsize=48&offset=' + off, 5, BROWSER);
+    total = j.numFound || 0;
+    for (const x of j.items || []) {
+      const d = x && x.gridbox && x.gridbox.data, id = d && (d.productId || d.itemId || d.erpNumber);
+      if (!d || seen.has(id)) continue;
+      seen.add(id);
+      const it = core.lidlItem(d, today); if (it) out.push(it);
+    }
+    await sleep(500);
+  }
+  return out;
+}
+// Penny: öffentliche Produktliste von penny.at (gleiches System wie Billa)
+async function fetchPenny(today) {
+  const out = [];
+  for (let page = 0, total = 1; page * 500 < total && page < 20; page++) {
+    const j = await getJson('https://www.penny.at/api/product-discovery/products?page=' + page + '&pageSize=500');
+    total = j.total || 0;
+    for (const d of j.results || []) { const it = core.pennyItem(d, today); if (it) out.push(it); }
+    await sleep(400);
+  }
+  return out;
+}
+// dm: Kategorie Ernährung (040000), nach Preis aufgeteilt, weil eine Abfrage höchstens 1000 Produkte liefert
+async function fetchDm(today) {
+  const out = [], seen = new Set();
+  for (const q of ['price.value.to=2', 'price.value.from=2&price.value.to=3', 'price.value.from=3&price.value.to=5', 'price.value.from=5&price.value.to=8', 'price.value.from=8']) {
+    const j = await getJson('https://product-search.services.dmtech.com/at/search/crawl?pageSize=1000&allCategories.id=040000&' + q);
+    for (const d of j.products || []) { if (seen.has(d.gtin)) continue; seen.add(d.gtin); const it = core.dmItem(d, today); if (it) out.push(it); }
+    await sleep(2500);
+  }
+  return out;
+}
+
 function loadCatalog(html) {
   const m = html.match(/<script type="application\/json" id="katalog">([\s\S]*?)<\/script>/);
   if (!m) throw new Error('Katalog in index.html nicht gefunden');
@@ -81,6 +131,19 @@ async function main() {
     }
   } catch (e) {
     console.log('⚠️  Hofer nicht abrufbar (' + e.message + ') – nehme die Daten von heisse-preise.io.');
+  }
+  // Weitere Läden direkt von ihren Websites (ersetzen die veralteten Daten von heisse-preise.io)
+  for (const [store, label, fn, min] of [['lidl', 'lidl.at', fetchLidl, 80], ['penny', 'penny.at', fetchPenny, 150], ['dm', 'dm.at', fetchDm, 400]]) {
+    // heisse-preise.io hat für diese Läden nur noch sehr alte Daten – die fliegen in jedem Fall raus
+    all = all.filter((it) => String(it.store || '').toLowerCase() !== store);
+    try {
+      const items = await fn(today);
+      console.log(label + ': ' + items.length + ' Produkte mit Preis.');
+      if (items.length >= min) { all = all.concat(items); sources += ', ' + label; }
+      else console.log('⚠️  ' + label + ': zu wenige Produkte – heute ohne ' + store + '.');
+    } catch (e) {
+      console.log('⚠️  ' + label + ' nicht abrufbar (' + e.message + ') – heute ohne ' + store + '.');
+    }
   }
   const r = core.build(all, catalog, today, sources);
   console.log(all.length + ' Produkte geladen, ' + r.stats.products + ' verwendbar.');
