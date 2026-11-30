@@ -1,16 +1,22 @@
-// Runde 3: komplettes Preis-Update mit Lidl, Penny, dm testen
-import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-try { console.log(execSync('node preise-update.mjs', { encoding: 'utf8', env: { ...process.env, SITE_URL: 'https://k4rim1.github.io/karims-rezepte/' } })); } catch (e) { console.log('FEHLER', e.stdout, e.stderr); }
-const P = JSON.parse(readFileSync('preise.json', 'utf8')), I = JSON.parse(readFileSync('produkte.json', 'utf8'));
-console.log('stores', P.stores, 'asOf', JSON.stringify(P.asOf), 'source', P.source);
-const cnt = {}; I.p.forEach((x) => { const s = I.stores[x[0]]; cnt[s] = (cnt[s] || 0) + 1; }); console.log('Index je Laden', JSON.stringify(cnt));
-const per = {}; Object.values(P.items).forEach((offers) => { const seen = new Set(offers.map((o) => o[0])); seen.forEach((s) => { per[s] = (per[s] || 0) + 1; }); });
-console.log('Katalog-Zutaten mit Preis je Laden', JSON.stringify(per), 'von', Object.keys(P.items).length);
-for (const s of ['lidl']) { const si = I.stores.indexOf(s); console.log('lidl', I.p.filter((x) => x[0] === si).length, 'gruppen', JSON.stringify(I.p.filter((x) => x[0] === si).reduce((a, x) => { a[x[5]] = (a[x[5]] || 0) + 1; return a; }, {}))); }
-for (const id of ['milch', 'butter', 'zwiebel', 'mehl', 'eier', 'haferflocken', 'reis', 'nudeln', 'hendlbrust', 'faschiertes', 'tomaten_dose', 'zucker', 'olivenoel', 'banane', 'paprika']) {
-  const o = P.items[id]; if (!o) { console.log(id, '–'); continue; }
-  console.log(id.padEnd(13), o.filter((x) => ['lidl', 'penny', 'dm'].includes(x[0])).map((x) => x[0] + ': ' + x[1] + ' ' + x[2] + '€/' + x[3]).join(' | ') || '(nur andere)');
+// wger.de: offene Übungsdatenbank (CC-BY-SA) – Übungen mit Bildern und deutschen Texten sammeln
+import { writeFileSync } from 'node:fs';
+const H = { 'user-agent': 'karims-rezepte (privat)', accept: 'application/json' };
+let url = 'https://wger.de/api/v2/exerciseinfo/?limit=200&offset=0', all = [], cors = '';
+while (url) {
+  const r = await fetch(url, { headers: { ...H, origin: 'https://k4rim1.github.io' } });
+  cors = r.headers.get('access-control-allow-origin');
+  if (!r.ok) { console.log('HTTP', r.status, url); break; }
+  const j = await r.json(); all = all.concat(j.results || []); url = j.next; console.log('geladen', all.length, '/', j.count);
 }
-for (const s of ['lidl', 'penny', 'dm']) { const si = I.stores.indexOf(s); console.log('\n' + s + ' Beispiele:', I.p.filter((x) => x[0] === si).slice(0, 25).map((x) => x[1] + ' ' + x[2] + '€ ' + x[4] + x[3] + ' [' + x[5] + ']').join(' ; ')); }
-const chk = readFileSync('preise-check.txt', 'utf8').split('\n'); console.log('\n' + chk.slice(0, 4).join('\n'));
+console.log('CORS:', cors);
+const lic = await (await fetch('https://wger.de/api/v2/license/', { headers: H })).json().catch(() => ({}));
+console.log('Lizenzen', JSON.stringify((lic.results || []).map((l) => [l.id, l.short_name])));
+const out = all.map((e) => {
+  const tr = (l) => (e.translations || []).filter((t) => t.language === l)[0] || null;
+  const de = tr(1), en = tr(2);
+  return { id: e.id, cat: e.category && e.category.name, en: en && en.name, de: de && de.name, deDesc: de && de.description, enDesc: en && en.description,
+    muscles: (e.muscles || []).map((m) => m.name_en || m.name), equip: (e.equipment || []).map((q) => q.name),
+    img: (e.images || []).map((i) => ({ url: i.image, main: i.is_main, author: i.license_author, lic: i.license, style: i.style })) };
+}).filter((e) => e.en || e.de);
+writeFileSync('wger.json', JSON.stringify(out));
+console.log('mit Bild', out.filter((e) => e.img.length).length, 'von', out.length, '| mit deutschem Namen', out.filter((e) => e.de).length);

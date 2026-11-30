@@ -18,4 +18,4 @@ jobs:
         run: |
           cat ergebnis.txt
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git add ergebnis.txt; git commit -m "Ergebnis" && git push
+          git add ergebnis.txt wger.json 2>/dev/null || git add ergebnis.txt; git commit -m "Ergebnis" && git push
