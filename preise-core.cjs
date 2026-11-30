@@ -239,16 +239,21 @@ function hoferItem(d, today) {
 
 // ---------- Lidl, Penny, dm: Website-Daten in das gemeinsame Format bringen ----------
 const MORE_GROUPS = [[/katze|hund|haustier|tiernahrung/, 'tier'], [/pflanzen|blumen|bekleidung|textil|spiele|bücher|lampen|batterie|non-food|nonfood|strumpf/, 'haushalt'],
-  [/müllsäck|gefrierbeutel|küchenroll|wc-papier|taschentüch|serviette|raumspray|kerze/, 'haushalt'], [/seife|dusch|haar|mund|zahn|haut|lippen/, 'drogerie']];
+  [/müllsäck|gefrierbeutel|küchenroll|wc-papier|taschentüch|serviette|raumspray|kerze/, 'haushalt'], [/seife|dusch|haar|mund|zahn|haut|lippen/, 'drogerie'],
+  [/fertiggericht|fertigmahlzeit|schnelle küche|pizza|baguette/, 'fertig'], [/(?<![a-zäöüß])eis(?![a-zäöüß])|speiseeis|eiscreme/, 'eis'], [/müsli|cerealien|flocken/, 'cereal'], [/mehl/, 'mehl']];
+// Wenn eine Kategorie mehrere Gruppen nennt („Käse, Aufstriche & Salate“), gewinnt die genauere
+const PRIO = ['tier', 'drogerie', 'haushalt', 'baby', 'alkohol', 'wein', 'kaffee', 'eis', 'tk_fertig', 'fertig', 'kaese', 'wurst', 'fisch', 'fleisch', 'eier', 'milch', 'brot', 'cereal', 'mehl',
+  'nudeln', 'konserve', 'sauce', 'oel_gewuerz', 'backen', 'honig', 'nuss', 'suess', 'getraenk', 'vegan', 'international', 'feinkost', 'obst', 'gemuese'];
 function groupFrom(cats) {
   const list = cats.map((c) => String(c || '').toLowerCase()).filter(Boolean);
   for (let i = list.length - 1; i >= 0; i--) {
-    for (const [re, g] of MORE_GROUPS) if (re.test(list[i])) return g;
-    for (const [re, g] of HOFER_GROUPS) if (re.test(list[i])) return g;
+    const hits = [];
+    for (const [re, g] of MORE_GROUPS.concat(HOFER_GROUPS)) if (re.test(list[i])) hits.push(g);
+    if (hits.length) return hits.sort((a, b) => (PRIO.indexOf(a) + 1 || 99) - (PRIO.indexOf(b) + 1 || 99))[0];
   }
   return '';
 }
-const isBio = (n) => /(?<![a-zäöüß])bio(?![a-zäöüß])/i.test(n);
+const isBio = (n) => /(?<![a-zäöüß])bio(?![a-zäöüß])|dmbio/i.test(n);
 const num = (s) => parseFloat(String(s).replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
 // Grundpreis-Text → Menge: Preis / Grundpreis × Bezugsmenge
 function fromBase(price, up, per, u) {
@@ -278,18 +283,22 @@ const PENNY_UNIT = { kg: ['g', 1000], g: ['g', 1], gr: ['g', 1], dag: ['g', 10],
   st: ['stk', 1], stk: ['stk', 1], pk: ['stk', 1], pa: ['stk', 1], bd: ['stk', 1], tb: ['stk', 1], rl: ['stk', 1], bt: ['stk', 1], ds: ['stk', 1], fl: ['stk', 1], be: ['stk', 1] };
 function pennyItem(d, today) {
   const pr = d && d.price;
-  const cents = pr && pr.regular && pr.regular.value;
+  // Mengenrabatte („ab 3 Stück“) zählen nicht – dann der Normalpreis
+  const multi = pr && pr.regular && (pr.regular.promotionQuantity > 1 || pr.regular.standardizedPromotionQuantity > 1);
+  const cents = pr && (multi && pr.standard && pr.standard.value > 0 ? pr.standard.value : pr.regular && pr.regular.value);
   const price = cents > 0 ? cents / 100 : 0;
   if (!(price > 0) || !d.name || d.published === false) return null;
-  const brand = d.brand && d.brand.name ? String(d.brand.name).trim() : '';
-  const base = String(d.name).replace(/\s+/g, ' ').trim();
-  const name = (brand && base.toLowerCase().indexOf(brand.toLowerCase()) === -1 ? brand + ' ' : '') + base + (d.descriptionShort ? ' ' + String(d.descriptionShort).trim() : '');
+  const clean = (t) => String(t || '').replace(/[*¹²³⁴]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const brand = d.brand && d.brand.name ? clean(d.brand.name) : '';
+  const base = clean(d.name), extra = clean(d.descriptionShort);
+  const name = (brand && base.toLowerCase().indexOf(brand.toLowerCase()) === -1 ? brand + ' ' : '') + base + (extra && extra.length < 40 && !/kauf|aktion|gültig|kombination/i.test(extra) ? ' ' + extra : '');
   let unit, quantity;
   const u = PENNY_UNIT[String(d.volumeLabelKey || '').toLowerCase()], amt = num(d.amount);
   if (u && amt > 0) { unit = u[0]; quantity = amt * u[1]; }
   // Gewichtsartikel bzw. ohne Menge: über den Grundpreis (Cent je kg/l)
-  if ((!quantity || d.weightArticle) && pr.regular.perStandardizedQuantity > 0) {
-    const s = fromBase(price, pr.regular.perStandardizedQuantity / 100, num(pr.basePriceFactor) || 1, pr.baseUnitShort);
+  const per = multi && pr.standard ? pr.standard.perStandardizedQuantity : pr.regular.perStandardizedQuantity;
+  if ((!quantity || d.weightArticle) && per > 0) {
+    const s = fromBase(price, per / 100, num(pr.basePriceFactor) || 1, pr.baseUnitShort);
     if (s) { unit = s.unit; quantity = s.quantity; }
   }
   const cats = [].concat(...(d.parentCategories || []).slice(0, 1).map((p) => (p || []).map((c) => c && c.name))).concat([d.category]);

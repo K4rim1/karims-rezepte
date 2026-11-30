@@ -1,6 +1,6 @@
 // Karim’s Rezepte – tägliches Preis-Update (läuft in GitHub Actions, siehe .github/workflows/kochbuch.yml)
 // Holt die aktuellen Supermarktpreise von heisse-preise.io (Open-Source-Projekt von Mario Zechner)
-// und – weil Hofer dort veraltet ist – das Hofer-Sortiment direkt von hofer.at,
+// und – weil Hofer, Lidl, Penny und dm dort veraltet sind – deren Sortiment direkt von den Websites,
 // sucht für jede Zutat die günstigsten passenden Produkte je Laden (Logik in preise-core.cjs)
 // und schreibt preise.json (für die App), produkte.json (Suche für unbekannte Zutaten)
 // und preise-check.txt (zum Nachprüfen).
@@ -48,10 +48,11 @@ async function fetchHofer(today) {
 }
 
 const WEB = { 'user-agent': 'Mozilla/5.0 (compatible; karims-rezepte-preise/1.0; privat, 1x täglich)', 'accept-language': 'de-AT,de;q=0.9', accept: 'application/json' };
-async function getJson(url, tries = 5) {
+const BROWSER = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', 'accept-language': 'de-AT,de;q=0.9', accept: 'application/json, text/plain, */*' };
+async function getJson(url, tries = 5, headers = WEB) {
   let wait = 3000;
   for (let i = 0; ; i++) {
-    const res = await fetch(url, { headers: WEB });
+    const res = await fetch(url, { headers });
     if (res.status === 429 && i < tries) { await sleep(wait); wait *= 2; continue; } // dm drosselt schnell
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
@@ -59,7 +60,8 @@ async function getJson(url, tries = 5) {
 }
 // Lidl: die Website listet nur einen Teil des Sortiments mit Preis (Kategorie „Essen & Trinken“)
 async function fetchLidl(today) {
-  const j = await getJson('https://www.lidl.at/q/api/search?assortment=AT&locale=de_AT&version=v2.0.0&category.id=10068374&fetchsize=1000&offset=0');
+  // lidl.at antwortet nur Browsern (sonst 401) – darum eine übliche Browser-Kennung
+  const j = await getJson('https://www.lidl.at/q/api/search?assortment=AT&locale=de_AT&version=v2.0.0&category.id=10068374&fetchsize=1000&offset=0', 5, BROWSER);
   return (j.items || []).map((x) => core.lidlItem(x && x.gridbox && x.gridbox.data, today)).filter(Boolean);
 }
 // Penny: öffentliche Produktliste von penny.at (gleiches System wie Billa)
