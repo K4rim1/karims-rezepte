@@ -1,41 +1,40 @@
 Lade https://heisse-preise.io/data/latest-canonical.json …
 Hofer (hofer.at): 1273 Produkte mit Preis.
-lidl.at: 53 Produkte mit Preis.
-⚠️  lidl.at: zu wenige Produkte – heute ohne lidl.
+lidl.at: 238 Produkte mit Preis.
 penny.at: 588 Produkte mit Preis.
 dm.at: 1943 Produkte mit Preis.
-246457 Produkte geladen, 24944 verwendbar.
-Stand je Laden: {"hofer":"2026-11-30","spar":"2026-09-27","billa":"2026-11-30","penny":"2026-11-30","dm":"2026-11-30"}
-Produktindex: 17723 Produkte, 1057 KB.
+246695 Produkte geladen, 25145 verwendbar.
+Stand je Laden: {"hofer":"2026-11-30","lidl":"2026-11-30","spar":"2026-09-27","billa":"2026-11-30","penny":"2026-11-30","dm":"2026-11-30"}
+Produktindex: 17896 Produkte, 1066 KB.
 112 von 112 Zutaten mit Preisen. Ohne Treffer: –
 
-stores [ 'hofer', 'spar', 'billa', 'penny', 'dm' ] asOf {"hofer":"2026-11-30","spar":"2026-09-27","billa":"2026-11-30","penny":"2026-11-30","dm":"2026-11-30"} source heisse-preise.io, hofer.at, penny.at, dm.at
-Index je Laden {"billa":7693,"spar":7286,"hofer":719,"penny":394,"dm":1631}
-Katalog-Zutaten mit Preis je Laden {"spar":106,"billa":108,"hofer":73,"penny":49,"dm":59} von 112
-lidl gruppen {}
+stores [ 'hofer', 'lidl', 'spar', 'billa', 'penny', 'dm' ] asOf {"hofer":"2026-11-30","lidl":"2026-11-30","spar":"2026-09-27","billa":"2026-11-30","penny":"2026-11-30","dm":"2026-11-30"} source heisse-preise.io, hofer.at, lidl.at, penny.at, dm.at
+Index je Laden {"billa":7693,"spar":7286,"hofer":719,"lidl":173,"penny":394,"dm":1631}
+Katalog-Zutaten mit Preis je Laden {"spar":106,"billa":108,"hofer":73,"penny":49,"dm":59,"lidl":22} von 112
+lidl 173 gruppen {"suess":17,"fisch":21,"kaese":24,"wurst":24,"brot":10,"milch":10,"fertig":6,"nuss":4,"getraenk":13,"gemuese":7,"obst":3,"fleisch":20,"oel_gewuerz":6,"honig":1,"sauce":4,"feinkost":1,"nudeln":1,"konserve":1}
 milch         penny: NÖM Milch Vollmilch länger frisch 3,5 % Fett 1.29€/1000 | penny: NÖM Milch L-Free Milch 1,6 % Fett 1.29€/1000 | penny: Schärdinger Bergbauernmilch 1.57€/1000 | dm: dmBio Alpenmilch haltbar 1,5%, 1 l 1.45€/1000 | dm: dmBio Alpenmilch haltbar 3,5%, 1 l 1.55€/1000
-butter        penny: Ich bin Österreich Teebutter 1.29€/250
+butter        lidl: Fassl Butter 1.79€/250 | lidl: Deluxe Butter mit Camargue Salz 2.99€/250 | penny: Ich bin Österreich Teebutter 1.29€/250
 zwiebel       (nur andere)
-mehl          penny: Finis Feinstes Mehl universal 1.29€/1000 | penny: Fini"s Feinstes Mehl griffig 1.29€/1000 | penny: Fini"s Feinstes Mehl glatt 1.29€/1000 | dm: Campo Verde Weizenmehl Typ 480, 1000 g 2.25€/1000 | dm: Campo Verde Dinkelmehl Typ 700, 1000 g 2.65€/1000
+mehl          penny: Finis Feinstes Mehl universal 1.29€/1000 | penny: Fini"s Feinstes Mehl griffig 1.29€/1000 | penny: Fini"s Feinstes Mehl glatt 1.29€/1000 | dm: dmBio Weizenmehl Type 550, 1 kg 0.85€/1000 | dm: dmBio Weizenmehl Type 405, 1 kg 0.85€/1000 | dm: dmBio Dinkelmehl Type 630, 1000 g 1.6€/1000
 eier          penny: Ich bin Österreich 15 Frische Eier aus Bodenhaltung Gewichtsklasse M 2.99€/15
-haferflocken  dm: dmBio Haferflocken Feinblatt, 1000 g 1.75€/1000 | dm: dmBio Haferflocken Großblatt, 500 g 0.95€/500 | dm: dmBio Bio Haferflocken Feinblatt, 500 g 0.95€/500
-reis          dm: BioGourmet Dinkel wie Reis, 500 g 2.95€/500 | dm: BioGourmet Schwarzer Nerone Reis, 300 g 3.2€/299.9 | dm: Schär Cereal Flakes Glutenfreie Reis-Mais-Flocken, 300 g 3.5€/299.9
-nudeln        penny: Delikatessa Teigwaren Hörnchen 1.39€/1000 | penny: Delikatessa Teigwaren Fleckerl 1.39€/1000 | penny: Barilla Teigwaren Penne Rigae N°73 0.94€/500 | dm: Albgold Nudeln Einhörner bunt, 250 g 1.35€/250 | dm: Albgold Nudeln Kicker Pasta, 250 g 1.35€/250 | dm: Freche Freunde Nudeln Gemüse Karotte, 300 g 2€/299.9
+haferflocken  dm: dmBio Haferflocken Feinblatt, 1000 g 1.75€/1000 | dm: dmBio Haferflocken Großblatt, 500 g 0.95€/500 | dm: dmBio Haferflocken Glutenfrei Feinblatt, 500 g 2.45€/500
+reis          dm: dmBio Langkornreis Natur, 1000 g 2.35€/1000 | dm: dmBio Langkornreis Parboiled, 1 kg 2.35€/1000 | dm: dmBio Jasmin Reis weiß, 500 g 1.7€/500
+nudeln        lidl: DELUXE Pasta Filiera Puglia 1.89€/500 | penny: Delikatessa Teigwaren Hörnchen 1.39€/1000 | penny: Delikatessa Teigwaren Fleckerl 1.39€/1000 | penny: Barilla Teigwaren Penne Rigae N°73 0.94€/500 | dm: dmBio Nudeln Spirelli aus Hartweizen, 500 g 0.85€/500 | dm: dmBio Nudeln Spaghetti aus Hartweizen, 500 g 0.85€/500 | dm: dmBio Nudeln Penne aus Hartweizen, 500 g 1€/500
 hendlbrust –
 faschiertes   penny: Schweinefaschiertes XXL 3.99€/1000 | penny: Rinderfaschiertes XXL 8.99€/1000 | penny: Ich bin Österreich Rinderfaschiertes 5.99€/500
 tomaten_dose –
 zucker        penny: Wiener Zucker Backzucker 1.59€/1000
-olivenoel     dm: dmBio Olivenöl extra nativ, 750 ml 9.95€/749.8 | dm: dmBio Griechisches Natives Olivenöl Extra, 500 ml 6.95€/500 | dm: dmBio Olivenöl nativ extra naturtrüb, 500 ml 8.95€/500
+olivenoel     lidl: Primadonna Bio Natives Olivenöl Extra 8.95€/750.2 | dm: dmBio Olivenöl extra nativ, 750 ml 9.95€/749.8 | dm: dmBio Griechisches Natives Olivenöl Extra, 500 ml 6.95€/500 | dm: dmBio Olivenöl nativ extra naturtrüb, 500 ml 8.95€/500
 banane        penny: Chiquita Bananen 1.69€/1000
 paprika       penny: Clever Paprika-Mix Kl. I 2.29€/450 | dm: dmBio Tofu Paprika, 200 g 1.65€/200
 
-lidl Beispiele: 
+lidl Beispiele: J.D. Gross Belgische Meeresfrüchte 2.79€ 250g [suess] ; TROLLI Fruchtgummi 2.49€ 350.2g [suess] ; RITTER SPORT Tafelschokolade 2.99€ 217.9g [suess] ; Nautica Räucherlachs 9.99€ 500g [fisch] ; Milbona Edamer in Scheiben 6.79€ 1000g [kaese] ; Back-Hirtenkäse 2.39€ 299.9g [kaese] ; TASTE OF DEUTSCHLAND Streichzwerge 1.12€ 129.9g [wurst] ; DELUXE Italienische Wurstspezialitäten 1.99€ 100g [wurst] ; Favorina Gewürz Spekulatius 1.79€ 600.7g [brot] ; Deluxe Roquefort AOP 2.79€ 100g [kaese] ; Milbona Skyr 1.19€ 500g [milch] ; Chef Select Lasagne Bolognese 3.99€ 1000g [fertig] ; Deluxe White Tiger Garnelen 8.99€ 719.8g [fisch] ; Nixe MSC Thunfisch in Sonnenblumenöl 1.26€ 185g [fisch] ; Nixe MSC Thunfisch natur 1.26€ 195g [fisch] ; Dulano Edelsalami geschnitten 2.19€ 170g [wurst] ; ALESTO Pistazien 6.49€ 500g [nuss] ; PEPSI Limonade 0.59€ 329.6ml [getraenk] ; ALESTO Nuss und Früchte Mix 1.46€ 200g [nuss] ; Mars, Snickers oder Twix 7er 3.99€ 314.9g [suess] ; Monte Maxi 1.39€ 399.4g [milch] ; Joghurt nach griechischer Art 3.23€ 1000g [milch] ; Milbona 4 Käse Mix gerieben 1.99€ 200g [kaese] ; Deluxe Schottischer Räucherlachs 6.99€ 320.1g [fisch] ; FREEWAY Limonade 0.46€ 2000ml [getraenk]
 
 penny Beispiele: Finis Feinstes Mehl universal 1.29€ 1000g [mehl] ; Ich bin Österreich Zwiebeln gelb Kl. I 0.99€ 2000g [gemuese] ; Simply Sunny Datteln mit Stein 1.99€ 400g [obst] ; Ferrero Giotto 3.49€ 154.8g [suess] ; Spitzpaprika rot 1.99€ 500g [gemuese] ; Wiener Zucker Backzucker 1.59€ 1000g [backen] ; Pfanni Kartoffelpüree 1.86€ 240g [] ; Fini"s Feinstes Mehl griffig 1.29€ 1000g [mehl] ; Nestlé Cerealien Cini Minis 2.79€ 375g [cereal] ; Trauben dunkel, kernlos 2.29€ 500g [obst] ; Schärdinger Käsescheiben div. Sorten 2.79€ 150g [kaese] ; Maggi Würze 2.29€ 202ml [fertig] ; Amicelli 3.49€ 200g [suess] ; Küfferle Schirmchen 8.39€ 162g [suess] ; Küfferle Schirmchen 8.39€ 162g [suess] ; ECHT BIO! Kresse 0.95€ 1stk [gemuese] ; Delikatessa Teigwaren Fadennudeln 1.39€ 1000g [nudeln] ; Radatz Grammelschmalz 2.99€ 250g [kaese] ; Schärdinger Gouda XXL 6.66€ 1000g [kaese] ; Pflaumen 2€ 1000g [obst] ; Milka Naps 3.49€ 138g [suess] ; PENNY. READY Feine Gabelbissen 1.99€ 330g [fisch] ; Manner Neapolitaner 2.79€ 300g [suess] ; Soletti Goldfischl Mix 1.99€ 400g [suess] ; Ich bin Österreich Frischkäse div. Sorten 0.89€ 200g [kaese]
 
 dm Beispiele: dmBio Haferflocken Feinblatt, 1000 g 1.75€ 1000g [cereal] ; Sportness Proteinriegel Popcorn Salted Caramel Geschmack 30%, 40 g 1.35€ 40g [] ; dmBio Snackwurst Landjäger Art vegan, 70 g 1.45€ 70g [fleisch] ; dmBio Direktsaft Zitrone, 200 ml 1.35€ 200ml [] ; dmBio Alpenmilch haltbar 3,5%, 1 l 1.55€ 1000ml [milch] ; dmBio Kidneybohnen, 400 g 1.15€ 399.3g [konserve] ; Sportness Proteinriegel Peanut-Caramel, 40 g 1.35€ 39.9g [] ; Sportness Proteinriegel Himbeere Crisp, 40 g 1.35€ 39.9g [cereal] ; dmBio Fruchtkonfekt Bliss Balls gesalzene Mandel, 60 g 1.95€ 60g [suess] ; dmBio Hafer- & Saatenbrot Das Pure, 300 g 1.8€ 300g [brot] ; dmBio Udon Nudeln, 200 g 1.3€ 200g [nudeln] ; dmBio Fruchtkonfekt Bliss Balls Nuss-Nougat, 60 g 1.95€ 60g [cereal] ; Kaiser-Natron Natron Pulver, 250 g 1.95€ 250g [backen] ; Sportness Proteinriegel Natural Protein Salty Chocolate Nut, 40 g 1.35€ 39.9g [] ; dmBio Backpulver mit Reinweinstein (4x17 g), 68 g 0.85€ 68g [backen] ; dmBio Cannellini Bohnen, 400 g 1.15€ 399.3g [konserve] ; Sportness Proteinriegel Crispy White Chocolate, 45 g 1.35€ 45g [] ; dmBio Knabbergebäck Dinkel Mini Brezeln ohne Salz, 125 g 1.45€ 125g [suess] ; dmBio Reiswaffeln Mini Schoko Vollmilch, 60 g 1.65€ 60g [suess] ; dmBio Kichererbsenwaffeln gesalzen, 100 g 1.45€ 100g [suess] ; dmBio Trockenfrüchte Datteln entsteint, 200 g 1.85€ 200g [nuss] ; Sportness Proteinriegel Fudgy Brownie, 45 g 1.35€ 45g [] ; dmBio Alpenmilch haltbar 1,5%, 1 l 1.45€ 1000ml [milch] ; dmBio Tofu Natur, 200 g 1.35€ 200g [fleisch] ; Sportness Proteinriegel Crispy Stracciatella Geschmack, 40 g 1.35€ 45g []
 
 Karim’s Rezepte – Preis-Zuordnung vom 2026-11-30
-Quelle: heisse-preise.io, hofer.at, penny.at, dm.at
-Stand je Laden: hofer 2026-11-30 (aktuell), spar 2026-09-27 (ältere Daten), billa 2026-11-30 (aktuell), penny 2026-11-30 (aktuell), dm 2026-11-30 (aktuell)
+Quelle: heisse-preise.io, hofer.at, lidl.at, penny.at, dm.at
+Stand je Laden: hofer 2026-11-30 (aktuell), lidl 2026-11-30 (aktuell), spar 2026-09-27 (ältere Daten), billa 2026-11-30 (aktuell), penny 2026-11-30 (aktuell), dm 2026-11-30 (aktuell)
 
