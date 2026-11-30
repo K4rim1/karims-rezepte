@@ -9,8 +9,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Probe
-        run: python3 probe.py > ergebnis.txt 2>&1 || true
+        run: node probe.mjs > ergebnis.txt 2>&1 || true
       - name: Ergebnis speichern
         run: |
           cat ergebnis.txt
