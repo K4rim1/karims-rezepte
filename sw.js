@@ -1,5 +1,5 @@
 // Offline-Unterstützung: immer zuerst das Netz (damit Updates ankommen), sonst der Zwischenspeicher.
-const CACHE = 'kochbuch-v22';
+const CACHE = 'kochbuch-v23';
 // Übungsbilder von wger.de: einmal geladen, dann offline verfügbar (bleibt über App-Updates erhalten)
 const PICS = 'kochbuch-uebungen';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
